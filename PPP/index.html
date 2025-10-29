@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PPP 调整后的剩余收入动态排名（单人/家庭）</title>
+<style>
+  :root{
+    --bg:#0f172a;--panel:#111827;--panel2:#0b1220;--text:#e5e7eb;--muted:#9ca3af;
+    --border:#1f2937;--accent:#22c55e;--accent2:#3b82f6;--accent3:#8b5cf6;--bad:#ef4444;
+  }
+  html,body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,"Apple Color Emoji","Segoe UI Emoji";}
+  body{margin:16px;}
+  h1{font-size:1.36rem;margin:0 0 8px}
+  .note{color:var(--muted);font-size:.92rem;margin-bottom:12px}
+  .controls{
+    display:grid;grid-template-columns: repeat(12, minmax(0,1fr));gap:10px;
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;
+  }
+  .controls .cell{display:flex;gap:8px;align-items:center}
+  .controls select,.controls input{
+    background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;width:100%;
+  }
+  .controls label{color:var(--muted);font-size:.9rem}
+  .controls .span2{grid-column: span 2}
+  .controls .span3{grid-column: span 3}
+  .controls .span4{grid-column: span 4}
+  .controls .btn{cursor:pointer;user-select:none;text-align:center;padding:9px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--border)}
+  .controls .btn:hover{filter:brightness(1.1)}
+  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width: 1100px){ .wrap{grid-template-columns:1fr} }
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .card h2{font-size:1.05rem;margin:0;padding:10px 12px;background:var(--panel2)}
+  .bars{padding:8px 12px;max-height:70vh;overflow:auto}
+  .bar-row{
+    display:grid;grid-template-columns:46px minmax(140px,1.2fr) 1fr 160px;gap:10px;align-items:center;
+    padding:7px 0;border-bottom:1px dashed var(--border);
+  }
+  .bar-row:last-child{border-bottom:none}
+  .rank{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+  .country{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-outer{background:var(--panel2);border:1px solid var(--border);border-radius:999px;height:14px;position:relative;overflow:hidden}
+  .bar-inner{height:100%;border-radius:999px;width:0%}
+  .val{text-align:right;font-variant-numeric:tabular-nums}
+  .neg{color:var(--bad)}
+  .legend{display:flex;gap:12px;align-items:center;padding:8px 12px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
+  .dot{width:10px;height:10px;border-radius:999px;display:inline-block;margin-right:6px}
+  .table-wrap{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:16px}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  thead{background:var(--panel2);position:sticky;top:0;z-index:1}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);text-align:left;cursor:pointer;user-select:none}
+  td.num{text-align:right}
+  .footnote{color:var(--muted);font-size:.85rem;margin-top:10px}
+  .weight-grid{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:8px}
+  @media (max-width: 1100px){ .weight-grid{grid-template-columns:repeat(2,minmax(180px,1fr))} }
+  .witem{display:flex;gap:6px;align-items:center}
+  .witem input{width:90px}
+  .sumtag{color:var(--muted);font-size:.86rem}
+  /* Modal */
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:50}
+  .modal.open{display:flex}
+  .modal .box{max-width:96vw;max-height:90vh;width:1100px;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+  .box header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--panel2)}
+  .box header h3{margin:0;font-size:1.02rem}
+  .box .content{padding:10px 12px;overflow:auto}
+  .box .actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px;border-top:1px solid var(--border)}
+  .ppptable{border-collapse:collapse;width:max-content;min-width:100%}
+  .ppptable th,.ppptable td{padding:6px 8px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:nowrap}
+  .ppptable thead th{position:sticky;top:0;background:var(--panel2)}
+  .ppptable input{width:80px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px}
+  .help{color:var(--muted);font-size:.85rem}
+  .pill{display:inline-block;padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:var(--panel2);margin-left:6px}
+</style>
+</head>
+<body>
+  <h1>PPP 调整后的剩余收入动态排名（单人：A−B；家庭：2A−C）</h1>
+  <div class="note">说明：以美国=100 的价格水平指数（PLI）为基准。默认仅按住房租金相对美国估算“住房 PLI”，其余类目初始为 100；你可在“PPP 矩阵”中逐国微调或导入官方数据。建议勾选“收入折算排除住房”，以避免对租金的重复计价。</div>
+
+  <div class="controls">
+    <div class="cell span2">
+      <label>币种</label>
+      <select id="currency">
+        <option value="USD" selected>USD（美元）</option>
+        <option value="CNY">CNY（人民币）</option>
+      </select>
+    </div>
+    <div class="cell span2">
+      <label>汇率（1 USD = ? CNY）</label>
+      <input id="rate" type="number" min="1" step="0.01" value="7.25" />
+    </div>
+    <div class="cell span3">
+      <label>权重预设</label>
+      <select id="preset">
+        <option value="oecd" selected>近似消费权重（OECD风格）</option>
+        <option value="equal">等权重（12 类各占 1/12）</option>
+        <option value="income_ex_housing">收入折算不含住房（自动归一）</option>
+      </select>
+    </div>
+    <div class="cell span3">
+      <label>选项</label>
+      <div class="btn" id="toggleExclude">收入折算排除住房：<span id="exclFlag">开</span></div>
+    </div>
+    <div class="cell span2">
+      <div class="btn" id="openPPP">打开 PPP 矩阵</div>
+    </div>
+    <div class="cell span4">
+      <span class="help">计算公式：单人剩余（PPP）= A / PLI(加权) − B / PLI(住房)；家庭剩余（PPP）= 2A / PLI(加权) − C / PLI(住房)。PLI≥100 表示比美国更贵。</span>
+    </div>
+  </div>
+
+  <div class="card" style="padding:10px 12px;margin-bottom:12px">
+    <div class="weight-grid" id="weightsGrid"></div>
+    <div class="sumtag" id="wSum">权重合计（归一化前）：—</div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <h2>单人剩余（PPP 调整）排名</h2>
+      <div class="bars" id="chartSingle"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:linear-gradient(90deg, var(--accent2), var(--accent))"></span>正值更好</span>
+        <span><span class="dot" style="background:var(--bad)"></span>负值为赤字</span>
+        <span class="pill" id="lblIncomePLI"></span>
+        <span class="pill" id="lblHousingPLI"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>家庭剩余（PPP 调整）排名</h2>
+      <div class="bars" id="chartFamily"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:linear-gradient(90deg, var(--accent3), var(--accent))"></span>正值更好</span>
+        <span><span class="dot" style="background:var(--bad)"></span>负值为赤字</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="country">国家</th>
+          <th data-sort="A">A 税后月收</th>
+          <th data-sort="B">B 市中一居</th>
+          <th data-sort="C">C 非中三居</th>
+          <th data-sort="pliInc">PLI(加权)</th>
+          <th data-sort="pliHouse">PLI(住房)</th>
+          <th data-sort="single">单人剩余 PPP</th>
+          <th data-sort="family">家庭剩余 PPP</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="footnote">
+      注：表内金额为 PPP 调整后的“以美国物价水平为基准”的金额，然后按你选择的币种（USD/CNY）显示。若导入官方类别 PLI 数据，可更精确。
+    </div>
+  </div>
+
+  <!-- PPP 矩阵 Modal -->
+  <div class="modal" id="pppModal" aria-hidden="true">
+    <div class="box">
+      <header>
+        <h3>PPP 矩阵（PLI：美国=100）</h3>
+        <div>
+          <button class="btn" id="btnRecalcHousing">用租金相对美国重算“住房 PLI”</button>
+          <button class="btn" id="btnExportPPP">导出 JSON</button>
+          <button class="btn" id="btnImportPPP">导入 JSON</button>
+          <button class="btn" id="btnClosePPP">关闭</button>
+        </div>
+      </header>
+      <div class="content">
+        <div class="help" style="margin-bottom:8px">提示：滚动横向查看全部 12 类目；双击数值可编辑。住房 PLI 初始值已据你表中的 B/C 对比美国计算（几何平均）。</div>
+        <div style="overflow:auto;border:1px solid var(--border);border-radius:8px">
+          <table class="ppptable" id="pppTable"></table>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="help">修改将立即生效。</span>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ========= 数据（USD） ========= */
+const base = [
+  { country:"沙特阿拉伯", A:2040.77, B:785,   C:1230 },
+  { country:"美国",       A:4659.09, B:1775,  C:2920 },
+  { country:"阿联酋",     A:3581.60, B:1530,  C:2700 },
+  { country:"卡塔尔",     A:4108.38, B:1539,  C:2580 },
+  { country:"德国",       A:3036.99, B:965,   C:1350 },
+  { country:"澳大利亚",   A:3368.58, B:1500,  C:2250 },
+  { country:"加拿大",     A:3028.86, B:1350,  C:2100 },
+  { country:"瑞典",       A:2591.56, B:850,   C:1250 },
+  { country:"奥地利",     A:2617.46, B:900,   C:1550 },
+  { country:"比利时",     A:2648.39, B:950,   C:1500 },
+  { country:"科威特",     A:2512.67, B:900,   C:1550 },
+  { country:"日本",       A:2320.28, B:750,   C:1500 },
+  { country:"西班牙",     A:1960.18, B:850,   C:1200 },
+  { country:"法国",       A:2515.87, B:1000,  C:1800 },
+  { country:"芬兰",       A:2865.07, B:1000,  C:1500 },
+  { country:"挪威",       A:3345.74, B:1250,  C:2000 },
+  { country:"新西兰",     A:2940.95, B:1200,  C:1800 },
+  { country:"丹麦",       A:3545.14, B:1300,  C:2000 },
+  { country:"冰岛",       A:4264.48, B:1650,  C:2400 },
+  { country:"荷兰",       A:3541.37, B:1550,  C:2300 },
+  { country:"英国",       A:2961.78, B:1350,  C:2100 },
+  { country:"爱尔兰",     A:2975.01, B:1650,  C:2500 },
+  { country:"卢森堡",     A:5188.69, B:1850,  C:3250 },
+  { country:"瑞士",       A:6187.58, B:2100,  C:3500 },
+  { country:"新加坡",     A:5028.53, B:2800,  C:4500 },
+  { country:"香港",       A:2984.19, B:2375,  C:4625 },
+  { country:"中国",       A:998.69,  B:700,   C:1300 }
+];
+
+/* ========= COICOP 12 类 ========= */
+const cats = [
+  {id:'c01', name:'01 食品与非酒精饮料'},
+  {id:'c02', name:'02 酒精与烟草'},
+  {id:'c03', name:'03 服装与鞋类'},
+  {id:'c04', name:'04 住房、水、电、燃气及其他燃料'},
+  {id:'c05', name:'05 家具与家庭设备'},
+  {id:'c06', name:'06 医疗保健'},
+  {id:'c07', name:'07 交通'},
+  {id:'c08', name:'08 通讯'},
+  {id:'c09', name:'09 休闲与文化'},
+  {id:'c10', name:'10 教育'},
+  {id:'c11', name:'11 餐饮与住宿'},
+  {id:'c12', name:'12 其他商品与服务'}
+];
+
+/* ========= 初始 PPP（PLI，美国=100） =========
+   住房 PLI 用几何平均：sqrt( (B_i/B_US) * (C_i/C_US) ) * 100
+   其它类初始 100，可在“PPP 矩阵”里编辑、导入官方数据替换
+*/
+const US = base.find(r=>r.country==="美国");
+const ppp = {};
+base.forEach(r=>{
+  ppp[r.country] = {};
+  const hpli = 100 * Math.sqrt((r.B/US.B) * (r.C/US.C));
+  cats.forEach(c=>{
+    ppp[r.country][c.id] = (c.id === 'c04') ? hpli : 100;
+  });
+});
+
+/* ========= 权重 ========= */
+const defaultWeights = {
+  // 近似“消费权重（OECD风格）”之起点，可按需改
+  c01:13, c02:3, c03:5, c04:25, c05:6, c06:6, c07:14, c08:3, c09:9, c10:2, c11:7, c12:7
+};
+let excludeHousing = true; // 收入折算排除住房（推荐）
+
+/* ========= DOM 引用 ========= */
+const elCurrency = document.getElementById('currency');
+const elRate = document.getElementById('rate');
+const elPreset = document.getElementById('preset');
+const elToggleExclude = document.getElementById('toggleExclude');
+const elExclFlag = document.getElementById('exclFlag');
+const grid = document.getElementById('weightsGrid');
+const elWSum = document.getElementById('wSum');
+const elChartSingle = document.getElementById('chartSingle');
+const elChartFamily = document.getElementById('chartFamily');
+const elTbody = document.getElementById('tbody');
+const lblIncomePLI = document.getElementById('lblIncomePLI');
+const lblHousingPLI = document.getElementById('lblHousingPLI');
+
+const fmtUSD = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+const fmtCNY = new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY',maximumFractionDigits:2});
+function getFmt(){ return elCurrency.value==='USD' ? fmtUSD : fmtCNY; }
+function factor(){ return elCurrency.value==='USD' ? 1 : (parseFloat(elRate.value)||7.25); }
+
+/* ========= 权重输入网格 ========= */
+const weightInputs = {};
+function buildWeights(){
+  grid.innerHTML = '';
+  cats.forEach(c=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'witem';
+    const label = document.createElement('label');
+    label.textContent = c.name;
+    const input = document.createElement('input');
+    input.type = 'number'; input.step='0.1'; input.min='0';
+    input.value = defaultWeights[c.id] ?? 0;
+    input.dataset.cid = c.id;
+    input.addEventListener('input', renderAll);
+    weightInputs[c.id] = input;
+    wrap.appendChild(label); wrap.appendChild(input);
+    grid.appendChild(wrap);
+  });
+}
+buildWeights();
+
+/* ========= 权重归一 ========= */
+function getWeightsNormalized(){
+  const raw = {};
+  let sum = 0;
+  cats.forEach(c=>{
+    let v = parseFloat(weightInputs[c.id].value)||0;
+    if (excludeHousing && c.id==='c04') v = 0; // 排除住房
+    raw[c.id] = v; sum += v;
+  });
+  elWSum.textContent = `权重合计（归一化前）：${Object.values(raw).reduce((a,b)=>a+b,0).toFixed(1)}；${excludeHousing?'已从收入折算中排除住房':''}`;
+  if (sum <= 0){
+    // 回退等权
+    const eq = 1/ (excludeHousing ? (cats.length-1) : cats.length);
+    const out = {}; cats.forEach(c=> out[c.id] = (excludeHousing && c.id==='c04') ? 0 : eq);
+    return out;
+  }
+  const out = {}; cats.forEach(c=> out[c.id] = raw[c.id] / sum);
+  return out;
+}
+
+/* ========= 计算 PPP 调整 ========= */
+function computeData(){
+  const k = factor();
+  const weights = getWeightsNormalized();
+  // 住房 PLI 标签使用美国=100 的绝对值提示
+  lblIncomePLI.textContent = '当前加权 PLI = Σ(w×PLI)，作为“收入折算”';
+  lblHousingPLI.textContent = '住房 PLI：源于租金相对美国（可自行修改）';
+
+  return base.map(d=>{
+    // 组合 PLI（作为收入折算）
+    let pliInc = 0;
+    cats.forEach(c=>{
+      pliInc += (weights[c.id]||0) * (ppp[d.country][c.id]||100);
+    });
+    const pliHouse = ppp[d.country]['c04']||100;
+
+    // PPP 调整：以美国物价为基准 -> 用 PLI/100 作为“价格倍数”，实际购买力=名义/倍数
+    const A_ppp = d.A / (pliInc/100);
+    const B_ppp = d.B / (pliHouse/100);
+    const C_ppp = d.C / (pliHouse/100);
+
+    const single = A_ppp - B_ppp;
+    const family = A_ppp*2 - C_ppp;
+
+    return {
+      country: d.country,
+      // 名义（转币种仅用于显示，不影响 PLI 计算）
+      A: d.A * k, B: d.B * k, C: d.C * k,
+      // PLI
+      pliInc, pliHouse,
+      // PPP 调整后的金额（再转币种显示）
+      single: single * k,
+      family: family * k
+    };
+  });
+}
+
+/* ========= 排序与渲染 ========= */
+let sortKey = 'family';
+let sortDir = 'desc';
+
+function sortData(arr, key, dir){
+  const copy = [...arr];
+  copy.sort((a,b)=>{
+    const va = a[key], vb = b[key];
+    if (typeof va === 'string') return dir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+    return dir==='asc' ? va - vb : vb - va;
+  });
+  return copy;
+}
+
+function renderCharts(data){
+  // 单人、家庭各用各自排序（降序）
+  const singleSorted = [...data].sort((a,b)=> b.single - a.single);
+  const familySorted = [...data].sort((a,b)=> b.family - a.family);
+  drawBar(elChartSingle, singleSorted, 'single');
+  drawBar(elChartFamily, familySorted, 'family');
+}
+
+function drawBar(container, data, key){
+  const fmt = getFmt();
+  container.innerHTML = '';
+  const maxAbs = Math.max(...data.map(d=>Math.abs(d[key])));
+  data.forEach((d, idx)=>{
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    const rank = document.createElement('div');
+    rank.className = 'rank'; rank.textContent = idx+1;
+    const name = document.createElement('div');
+    name.className = 'country'; name.textContent = d.country;
+    const outer = document.createElement('div'); outer.className = 'bar-outer';
+    const inner = document.createElement('div'); inner.className = 'bar-inner';
+    const v = d[key];
+    const w = maxAbs>0 ? (Math.abs(v)/maxAbs)*100 : 0;
+    inner.style.width = w.toFixed(2)+'%';
+    inner.style.background = v>=0 ? 'linear-gradient(90deg, var(--accent2), var(--accent))' : 'linear-gradient(90deg, #ef4444, #b91c1c)';
+    outer.appendChild(inner);
+    const val = document.createElement('div');
+    val.className = 'val';
+    val.innerHTML = (v<0?'<span class="neg">':'') + fmt.format(v) + (v<0?'</span>':'');
+    row.title = `${d.country}：${fmt.format(v)}（PPP 调整后）`;
+    row.appendChild(rank); row.appendChild(name); row.appendChild(outer); row.appendChild(val);
+    container.appendChild(row);
+  });
+}
+
+function renderTable(data){
+  const fmt = getFmt();
+  const sorted = sortData(data, sortKey, sortDir);
+  elTbody.innerHTML = '';
+  sorted.forEach(d=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${d.country}</td>
+      <td class="num">${fmt.format(d.A)}</td>
+      <td class="num">${fmt.format(d.B)}</td>
+      <td class="num">${fmt.format(d.C)}</td>
+      <td class="num">${d.pliInc.toFixed(1)}</td>
+      <td class="num">${d.pliHouse.toFixed(1)}</td>
+      <td class="num">${d.single<0?'<span class="neg">':''}${fmt.format(d.single)}${d.single<0?'</span>':''}</td>
+      <td class="num">${d.family<0?'<span class="neg">':''}${fmt.format(d.family)}${d.family<0?'</span>':''}</td>
+    `;
+    elTbody.appendChild(tr);
+  });
+}
+
+// 表头排序
+document.querySelectorAll('th[data-sort]').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.getAttribute('data-sort');
+    if (sortKey === key){ sortDir = sortDir==='asc' ? 'desc':'asc'; }
+    else { sortKey = key; sortDir = key==='country' ? 'asc':'desc'; }
+    renderAll();
+  });
+});
+
+/* ========= PPP 矩阵（编辑/导入/导出） ========= */
+const modal = document.getElementById('pppModal');
+const btnOpen = document.getElementById('openPPP');
+const btnClose = document.getElementById('btnClosePPP');
+const btnExport = document.getElementById('btnExportPPP');
+const btnImport = document.getElementById('btnImportPPP');
+const btnRecalcHousing = document.getElementById('btnRecalcHousing');
+const pppTable = document.getElementById('pppTable');
+
+btnOpen.addEventListener('click', ()=>{ buildPPPTable(); modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); });
+btnClose.addEventListener('click', ()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); });
+
+btnExport.addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(ppp, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'ppp_matrix.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+btnImport.addEventListener('click', async ()=>{
+  const text = prompt('粘贴 PPP JSON（格式：{国家:{c01:…,c02:…}}），美国=100 为基准：');
+  if (!text) return;
+  try{
+    const obj = JSON.parse(text);
+    // 简单校验
+    Object.keys(obj).forEach(cty=>{
+      if (!ppp[cty]) ppp[cty] = {};
+      cats.forEach(c=>{
+        const v = parseFloat(obj[cty][c.id]);
+        if (!isNaN(v)) ppp[cty][c.id] = v;
+      });
+    });
+    buildPPPTable();
+    renderAll();
+  }catch(e){
+    alert('JSON 解析失败，请检查格式。');
+  }
+});
+btnRecalcHousing.addEventListener('click', ()=>{
+  base.forEach(r=>{
+    const hpli = 100 * Math.sqrt((r.B/US.B) * (r.C/US.C));
+    ppp[r.country]['c04'] = hpli;
+  });
+  buildPPPTable();
+  renderAll();
+});
+
+function buildPPPTable(){
+  // 头部
+  let html = '<thead><tr><th>国家</th>';
+  cats.forEach(c=> html += `<th>${c.name}</th>`);
+  html += '</tr></thead><tbody>';
+  base.forEach(r=>{
+    html += `<tr><td>${r.country}</td>`;
+    cats.forEach(c=>{
+      const v = ppp[r.country][c.id] ?? 100;
+      html += `<td><input type="number" step="0.1" value="${v.toFixed(1)}" data-cty="${r.country}" data-cid="${c.id}" /></td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  pppTable.innerHTML = html;
+  pppTable.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const cty = e.target.dataset.cty;
+      const cid = e.target.dataset.cid;
+      const val = parseFloat(e.target.value);
+      if (!isNaN(val)) { ppp[cty][cid] = val; renderAll(); }
+    });
+  });
+}
+
+/* ========= 事件 ========= */
+elCurrency.addEventListener('change', renderAll);
+elRate.addEventListener('input', renderAll);
+elPreset.addEventListener('change', ()=>{
+  if (elPreset.value === 'equal'){
+    cats.forEach(c=> weightInputs[c.id].value = 1);
+    excludeHousing = false; elExclFlag.textContent = '关';
+  }else if (elPreset.value === 'income_ex_housing'){
+    cats.forEach(c=> weightInputs[c.id].value = defaultWeights[c.id] ?? 0);
+    excludeHousing = true; elExclFlag.textContent = '开';
+  }else{ // oecd
+    cats.forEach(c=> weightInputs[c.id].value = defaultWeights[c.id] ?? 0);
+    // 保持当前排除状态不变（默认开）
+  }
+  renderAll();
+});
+elToggleExclude.addEventListener('click', ()=>{
+  excludeHousing = !excludeHousing;
+  elExclFlag.textContent = excludeHousing?'开':'关';
+  renderAll();
+});
+
+/* ========= 初次渲染 ========= */
+function renderAll(){
+  const data = computeData();
+  renderCharts(data);
+  renderTable(data);
+}
+renderAll();
+</script>
+</body>
+</html>
