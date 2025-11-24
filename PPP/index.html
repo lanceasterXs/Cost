@@ -1,531 +1,942 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>PPP 调整后的剩余收入动态排名（单人/家庭）</title>
-<style>
-  :root{
-    --bg:#0f172a;--panel:#111827;--panel2:#0b1220;--text:#e5e7eb;--muted:#9ca3af;
-    --border:#1f2937;--accent:#22c55e;--accent2:#3b82f6;--accent3:#8b5cf6;--bad:#ef4444;
-  }
-  html,body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,"Apple Color Emoji","Segoe UI Emoji";}
-  body{margin:16px;}
-  h1{font-size:1.36rem;margin:0 0 8px}
-  .note{color:var(--muted);font-size:.92rem;margin-bottom:12px}
-  .controls{
-    display:grid;grid-template-columns: repeat(12, minmax(0,1fr));gap:10px;
-    background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;
-  }
-  .controls .cell{display:flex;gap:8px;align-items:center}
-  .controls select,.controls input{
-    background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;width:100%;
-  }
-  .controls label{color:var(--muted);font-size:.9rem}
-  .controls .span2{grid-column: span 2}
-  .controls .span3{grid-column: span 3}
-  .controls .span4{grid-column: span 4}
-  .controls .btn{cursor:pointer;user-select:none;text-align:center;padding:9px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--border)}
-  .controls .btn:hover{filter:brightness(1.1)}
-  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media (max-width: 1100px){ .wrap{grid-template-columns:1fr} }
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-  .card h2{font-size:1.05rem;margin:0;padding:10px 12px;background:var(--panel2)}
-  .bars{padding:8px 12px;max-height:70vh;overflow:auto}
-  .bar-row{
-    display:grid;grid-template-columns:46px minmax(140px,1.2fr) 1fr 160px;gap:10px;align-items:center;
-    padding:7px 0;border-bottom:1px dashed var(--border);
-  }
-  .bar-row:last-child{border-bottom:none}
-  .rank{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
-  .country{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bar-outer{background:var(--panel2);border:1px solid var(--border);border-radius:999px;height:14px;position:relative;overflow:hidden}
-  .bar-inner{height:100%;border-radius:999px;width:0%}
-  .val{text-align:right;font-variant-numeric:tabular-nums}
-  .neg{color:var(--bad)}
-  .legend{display:flex;gap:12px;align-items:center;padding:8px 12px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
-  .dot{width:10px;height:10px;border-radius:999px;display:inline-block;margin-right:6px}
-  .table-wrap{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:16px}
-  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-  thead{background:var(--panel2);position:sticky;top:0;z-index:1}
-  th,td{padding:10px 12px;border-bottom:1px solid var(--border)}
-  th{color:var(--muted);text-align:left;cursor:pointer;user-select:none}
-  td.num{text-align:right}
-  .footnote{color:var(--muted);font-size:.85rem;margin-top:10px}
-  .weight-grid{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:8px}
-  @media (max-width: 1100px){ .weight-grid{grid-template-columns:repeat(2,minmax(180px,1fr))} }
-  .witem{display:flex;gap:6px;align-items:center}
-  .witem input{width:90px}
-  .sumtag{color:var(--muted);font-size:.86rem}
-  /* Modal */
-  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:50}
-  .modal.open{display:flex}
-  .modal .box{max-width:96vw;max-height:90vh;width:1100px;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-  .box header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--panel2)}
-  .box header h3{margin:0;font-size:1.02rem}
-  .box .content{padding:10px 12px;overflow:auto}
-  .box .actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px;border-top:1px solid var(--border)}
-  .ppptable{border-collapse:collapse;width:max-content;min-width:100%}
-  .ppptable th,.ppptable td{padding:6px 8px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:nowrap}
-  .ppptable thead th{position:sticky;top:0;background:var(--panel2)}
-  .ppptable input{width:80px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px}
-  .help{color:var(--muted);font-size:.85rem}
-  .pill{display:inline-block;padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:var(--panel2);margin-left:6px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City Rankings</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #2d3748;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .controls {
+            background: linear-gradient(135deg, #f6f8fb 0%, #e9ecef 100%);
+            padding: 30px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .filter-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .filter-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .country-select-container {
+            margin-top: 15px;
+        }
+
+        .country-select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13px;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        .country-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .selected-countries {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .country-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+
+        .country-tag-remove {
+            cursor: pointer;
+            font-weight: bold;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .country-tag-remove:hover {
+            opacity: 1;
+        }
+
+        .weight-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .weight-control {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .weight-control:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .weight-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .weight-value {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #5568d3;
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(237, 137, 54, 0.4);
+        }
+
+        .btn.active {
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            padding: 30px;
+        }
+
+        .stats {
+            background: #f7fafc;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stats-item {
+            font-size: 13px;
+            color: #4a5568;
+        }
+
+        .stats-value {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            padding: 16px 12px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        th:first-child {
+            border-top-left-radius: 10px;
+        }
+
+        th:last-child {
+            border-top-right-radius: 10px;
+        }
+
+        tbody tr {
+            background: white;
+            transition: all 0.2s;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f7fafc;
+        }
+
+        tbody tr:hover {
+            background: #edf2f7;
+            transform: scale(1.01);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .rank-cell {
+            font-weight: 700;
+            font-size: 16px;
+            color: #667eea;
+        }
+
+        .rank-change {
+            display: inline-block;
+            margin-left: 8px;
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .rank-up {
+            background: #48bb78;
+            color: white;
+        }
+
+        .rank-down {
+            background: #f56565;
+            color: white;
+        }
+
+        .rank-same {
+            background: #cbd5e0;
+            color: #4a5568;
+        }
+
+        .country-cell {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .city-cell {
+            color: #4a5568;
+        }
+
+        .score-cell {
+            font-weight: 600;
+            color: #805ad5;
+        }
+
+        .metric-cell {
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            color: #4a5568;
+        }
+
+        .metric-high {
+            background: #c6f6d5;
+            color: #22543d;
+            font-weight: 600;
+        }
+
+        .metric-medium {
+            background: #feebc8;
+            color: #744210;
+        }
+
+        .metric-low {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        @media (max-width: 768px) {
+            .weight-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .table-container {
+                padding: 15px;
+            }
+            
+            th, td {
+                padding: 10px 8px;
+                font-size: 12px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+    </style>
 </head>
 <body>
-  <h1>PPP 调整后的剩余收入动态排名（单人：A−B；家庭：2A−C）</h1>
-  <div class="note">说明：以美国=100 的价格水平指数（PLI）为基准。默认仅按住房租金相对美国估算“住房 PLI”，其余类目初始为 100；你可在“PPP 矩阵”中逐国微调或导入官方数据。建议勾选“收入折算排除住房”，以避免对租金的重复计价。</div>
+    <div class="container">
+        <div class="controls">
+            <div class="filter-section">
+                <div class="filter-title">📍 Country Filters</div>
+                <div class="action-buttons">
+                    <button class="btn btn-success" id="developedBtn" onclick="toggleDevelopedFilter()">
+                        Show Developed Countries + China
+                    </button>
+                    <button class="btn btn-warning" onclick="clearCountryFilter()">
+                        Show All Countries
+                    </button>
+                </div>
+                <div class="country-select-container">
+                    <select class="country-select" id="countrySelect" onchange="addCountryFilter()">
+                        <option value="">Select specific countries...</option>
+                    </select>
+                    <div class="selected-countries" id="selectedCountries"></div>
+                </div>
+            </div>
 
-  <div class="controls">
-    <div class="cell span2">
-      <label>币种</label>
-      <select id="currency">
-        <option value="USD" selected>USD（美元）</option>
-        <option value="CNY">CNY（人民币）</option>
-      </select>
-    </div>
-    <div class="cell span2">
-      <label>汇率（1 USD = ? CNY）</label>
-      <input id="rate" type="number" min="1" step="0.01" value="7.25" />
-    </div>
-    <div class="cell span3">
-      <label>权重预设</label>
-      <select id="preset">
-        <option value="oecd" selected>近似消费权重（OECD风格）</option>
-        <option value="equal">等权重（12 类各占 1/12）</option>
-        <option value="income_ex_housing">收入折算不含住房（自动归一）</option>
-      </select>
-    </div>
-    <div class="cell span3">
-      <label>选项</label>
-      <div class="btn" id="toggleExclude">收入折算排除住房：<span id="exclFlag">开</span></div>
-    </div>
-    <div class="cell span2">
-      <div class="btn" id="openPPP">打开 PPP 矩阵</div>
-    </div>
-    <div class="cell span4">
-      <span class="help">计算公式：单人剩余（PPP）= A / PLI(加权) − B / PLI(住房)；家庭剩余（PPP）= 2A / PLI(加权) − C / PLI(住房)。PLI≥100 表示比美国更贵。</span>
-    </div>
-  </div>
-
-  <div class="card" style="padding:10px 12px;margin-bottom:12px">
-    <div class="weight-grid" id="weightsGrid"></div>
-    <div class="sumtag" id="wSum">权重合计（归一化前）：—</div>
-  </div>
-
-  <div class="wrap">
-    <div class="card">
-      <h2>单人剩余（PPP 调整）排名</h2>
-      <div class="bars" id="chartSingle"></div>
-      <div class="legend">
-        <span><span class="dot" style="background:linear-gradient(90deg, var(--accent2), var(--accent))"></span>正值更好</span>
-        <span><span class="dot" style="background:var(--bad)"></span>负值为赤字</span>
-        <span class="pill" id="lblIncomePLI"></span>
-        <span class="pill" id="lblHousingPLI"></span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>家庭剩余（PPP 调整）排名</h2>
-      <div class="bars" id="chartFamily"></div>
-      <div class="legend">
-        <span><span class="dot" style="background:linear-gradient(90deg, var(--accent3), var(--accent))"></span>正值更好</span>
-        <span><span class="dot" style="background:var(--bad)"></span>负值为赤字</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th data-sort="country">国家</th>
-          <th data-sort="A">A 税后月收</th>
-          <th data-sort="B">B 市中一居</th>
-          <th data-sort="C">C 非中三居</th>
-          <th data-sort="pliInc">PLI(加权)</th>
-          <th data-sort="pliHouse">PLI(住房)</th>
-          <th data-sort="single">单人剩余 PPP</th>
-          <th data-sort="family">家庭剩余 PPP</th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
-    <div class="footnote">
-      注：表内金额为 PPP 调整后的“以美国物价水平为基准”的金额，然后按你选择的币种（USD/CNY）显示。若导入官方类别 PLI 数据，可更精确。
-    </div>
-  </div>
-
-  <!-- PPP 矩阵 Modal -->
-  <div class="modal" id="pppModal" aria-hidden="true">
-    <div class="box">
-      <header>
-        <h3>PPP 矩阵（PLI：美国=100）</h3>
-        <div>
-          <button class="btn" id="btnRecalcHousing">用租金相对美国重算“住房 PLI”</button>
-          <button class="btn" id="btnExportPPP">导出 JSON</button>
-          <button class="btn" id="btnImportPPP">导入 JSON</button>
-          <button class="btn" id="btnClosePPP">关闭</button>
+            <div class="filter-section">
+                <div class="filter-title">⚖️ Metric Weights</div>
+                <div class="weight-grid" id="weightControls"></div>
+                <div class="action-buttons" style="margin-top: 15px;">
+                    <button class="btn btn-primary" onclick="recalculate()">Recalculate Rankings</button>
+                    <button class="btn btn-secondary" onclick="resetWeights()">Reset All Weights</button>
+                    <button class="btn btn-secondary" onclick="setEqualWeights()">Equal Weights</button>
+                </div>
+            </div>
         </div>
-      </header>
-      <div class="content">
-        <div class="help" style="margin-bottom:8px">提示：滚动横向查看全部 12 类目；双击数值可编辑。住房 PLI 初始值已据你表中的 B/C 对比美国计算（几何平均）。</div>
-        <div style="overflow:auto;border:1px solid var(--border);border-radius:8px">
-          <table class="ppptable" id="pppTable"></table>
+        <div class="loading" id="loading">Calculating...</div>
+        <div class="table-container">
+            <div class="stats" id="stats"></div>
+            <table id="rankingTable">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Country</th>
+                        <th>City</th>
+                        <th>Score</th>
+                        <th>Airport</th>
+                        <th>Climate</th>
+                        <th>Cost of Living</th>
+                        <th>Economic Power</th>
+                        <th>English Proficiency</th>
+                        <th>Freedom</th>
+                        <th>Health</th>
+                        <th>Infrastructure</th>
+                        <th>Luxury</th>
+                        <th>Passport</th>
+                        <th>Perception</th>
+                        <th>Pollution</th>
+                        <th>Real Estate</th>
+                        <th>Safety</th>
+                        <th>Taxation</th>
+                        <th>Ease of Business</th>
+                        <th>University</th>
+                        <th>Wellbeing</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
         </div>
-      </div>
-      <div class="actions">
-        <span class="help">修改将立即生效。</span>
-      </div>
     </div>
-  </div>
 
-<script>
-/* ========= 数据（USD） ========= */
-const base = [
-  { country:"沙特阿拉伯", A:2040.77, B:785,   C:1230 },
-  { country:"美国",       A:4659.09, B:1775,  C:2920 },
-  { country:"阿联酋",     A:3581.60, B:1530,  C:2700 },
-  { country:"卡塔尔",     A:4108.38, B:1539,  C:2580 },
-  { country:"德国",       A:3036.99, B:965,   C:1350 },
-  { country:"澳大利亚",   A:3368.58, B:1500,  C:2250 },
-  { country:"加拿大",     A:3028.86, B:1350,  C:2100 },
-  { country:"瑞典",       A:2591.56, B:850,   C:1250 },
-  { country:"奥地利",     A:2617.46, B:900,   C:1550 },
-  { country:"比利时",     A:2648.39, B:950,   C:1500 },
-  { country:"科威特",     A:2512.67, B:900,   C:1550 },
-  { country:"日本",       A:2320.28, B:750,   C:1500 },
-  { country:"西班牙",     A:1960.18, B:850,   C:1200 },
-  { country:"法国",       A:2515.87, B:1000,  C:1800 },
-  { country:"芬兰",       A:2865.07, B:1000,  C:1500 },
-  { country:"挪威",       A:3345.74, B:1250,  C:2000 },
-  { country:"新西兰",     A:2940.95, B:1200,  C:1800 },
-  { country:"丹麦",       A:3545.14, B:1300,  C:2000 },
-  { country:"冰岛",       A:4264.48, B:1650,  C:2400 },
-  { country:"荷兰",       A:3541.37, B:1550,  C:2300 },
-  { country:"英国",       A:2961.78, B:1350,  C:2100 },
-  { country:"爱尔兰",     A:2975.01, B:1650,  C:2500 },
-  { country:"卢森堡",     A:5188.69, B:1850,  C:3250 },
-  { country:"瑞士",       A:6187.58, B:2100,  C:3500 },
-  { country:"新加坡",     A:5028.53, B:2800,  C:4500 },
-  { country:"香港",       A:2984.19, B:2375,  C:4625 },
-  { country:"中国",       A:998.69,  B:700,   C:1300 }
-];
+    <script>
+        const metrics = [
+            'Airport', 'Climate', 'Cost of Living', 'Economic Power', 
+            'English Proficiency', 'Freedom', 'Health', 'Infrastructure',
+            'Luxury', 'Passport', 'Perception', 'Pollution',
+            'Real Estate', 'Safety', 'Taxation', 'Ease of Business',
+            'University', 'Wellbeing'
+        ];
 
-/* ========= COICOP 12 类 ========= */
-const cats = [
-  {id:'c01', name:'01 食品与非酒精饮料'},
-  {id:'c02', name:'02 酒精与烟草'},
-  {id:'c03', name:'03 服装与鞋类'},
-  {id:'c04', name:'04 住房、水、电、燃气及其他燃料'},
-  {id:'c05', name:'05 家具与家庭设备'},
-  {id:'c06', name:'06 医疗保健'},
-  {id:'c07', name:'07 交通'},
-  {id:'c08', name:'08 通讯'},
-  {id:'c09', name:'09 休闲与文化'},
-  {id:'c10', name:'10 教育'},
-  {id:'c11', name:'11 餐饮与住宿'},
-  {id:'c12', name:'12 其他商品与服务'}
-];
+        const developedCountries = [
+            'Hong Kong', 'United Kingdom', 'Japan', 'Australia', 'United States',
+            'Canada', 'South Korea', 'Switzerland', 'France', 'Netherlands',
+            'Spain', 'Singapore', 'Ireland', 'Germany', 'New Zealand',
+            'Denmark', 'Finland', 'Italy', 'Sweden', 'Austria',
+            'Belgium', 'Norway', 'Isle of Man', 'Jersey', 'Czech Republic',
+            'Taiwan', 'Portugal', 'Malta', 'Andorra', 'Luxembourg',
+            'Iceland', 'Liechtenstein', 'Monaco', 'Israel', 'Estonia',
+            'Slovenia', 'China' // Adding China
+        ];
 
-/* ========= 初始 PPP（PLI，美国=100） =========
-   住房 PLI 用几何平均：sqrt( (B_i/B_US) * (C_i/C_US) ) * 100
-   其它类初始 100，可在“PPP 矩阵”里编辑、导入官方数据替换
-*/
-const US = base.find(r=>r.country==="美国");
-const ppp = {};
-base.forEach(r=>{
-  ppp[r.country] = {};
-  const hpli = 100 * Math.sqrt((r.B/US.B) * (r.C/US.C));
-  cats.forEach(c=>{
-    ppp[r.country][c.id] = (c.id === 'c04') ? hpli : 100;
-  });
-});
+        const data = [
+            {"rank":1,"country":"Hong Kong","city":"Hong Kong","index":0.91,"Airport":0.69,"Climate":0.49,"Cost of Living":0.47,"Economic Power":0.76,"English Proficiency":1,"Freedom":0.8,"Health":0.99,"Infrastructure":0.96,"Luxury":0.78,"Passport":0.81,"Perception":0.81,"Pollution":0.58,"Real Estate":0,"Safety":0.87,"Taxation":0.82,"Ease of Business":0.91,"University":0.82,"Wellbeing":0.68},
+            {"rank":2,"country":"United Kingdom","city":"London","index":0.91,"Airport":0.74,"Climate":0.48,"Cost of Living":0.49,"Economic Power":0.75,"English Proficiency":1,"Freedom":0.93,"Health":0.89,"Infrastructure":0.89,"Luxury":0.71,"Passport":1,"Perception":0.93,"Pollution":0.71,"Real Estate":0.05,"Safety":0.75,"Taxation":0.4,"Ease of Business":0.92,"University":0.98,"Wellbeing":0.82},
+            {"rank":3,"country":"Japan","city":"Tokyo","index":0.91,"Airport":0.81,"Climate":0.48,"Cost of Living":0.64,"Economic Power":0.79,"English Proficiency":0.55,"Freedom":0.96,"Health":0.92,"Infrastructure":0.93,"Luxury":1,"Passport":0.79,"Perception":0.92,"Pollution":0.69,"Real Estate":0.35,"Safety":0.89,"Taxation":0.38,"Ease of Business":0.87,"University":0.77,"Wellbeing":0.54},
+            {"rank":4,"country":"Australia","city":"Melbourne","index":0.9,"Airport":0.69,"Climate":0.72,"Cost of Living":0.52,"Economic Power":0.42,"English Proficiency":1,"Freedom":0.98,"Health":0.94,"Infrastructure":1,"Luxury":0.28,"Passport":0.76,"Perception":0.93,"Pollution":0.85,"Real Estate":0.51,"Safety":0.82,"Taxation":0.44,"Ease of Business":0.87,"University":0.82,"Wellbeing":0.79},
+            {"rank":5,"country":"Australia","city":"Sydney","index":0.9,"Airport":0.74,"Climate":0.74,"Cost of Living":0.48,"Economic Power":0.46,"English Proficiency":1,"Freedom":0.98,"Health":0.94,"Infrastructure":1,"Luxury":0.29,"Passport":0.76,"Perception":0.97,"Pollution":0.84,"Real Estate":0.41,"Safety":0.8,"Taxation":0.44,"Ease of Business":0.89,"University":0.84,"Wellbeing":0.79},
+            {"rank":6,"country":"United States","city":"Los Angeles","index":0.89,"Airport":0.58,"Climate":0.93,"Cost of Living":0.26,"Economic Power":0.63,"English Proficiency":1,"Freedom":0.86,"Health":0.76,"Infrastructure":0.89,"Luxury":0.79,"Passport":0.81,"Perception":0.74,"Pollution":0.54,"Real Estate":0.57,"Safety":0.6,"Taxation":0.4,"Ease of Business":0.91,"University":0.82,"Wellbeing":0.75},
+            {"rank":7,"country":"Canada","city":"Toronto","index":0.89,"Airport":0.63,"Climate":0.46,"Cost of Living":0.62,"Economic Power":0.49,"English Proficiency":1,"Freedom":0.99,"Health":0.92,"Infrastructure":0.89,"Luxury":0.28,"Passport":0.8,"Perception":0.92,"Pollution":0.82,"Real Estate":0.55,"Safety":0.78,"Taxation":0.51,"Ease of Business":0.88,"University":0.8,"Wellbeing":0.8},
+            {"rank":8,"country":"Canada","city":"Montreal","index":0.88,"Airport":0.63,"Climate":0.44,"Cost of Living":0.73,"Economic Power":0.41,"English Proficiency":1,"Freedom":0.99,"Health":0.92,"Infrastructure":0.93,"Luxury":0.13,"Passport":0.8,"Perception":0.93,"Pollution":0.85,"Real Estate":0.62,"Safety":0.81,"Taxation":0.48,"Ease of Business":0.88,"University":0.75,"Wellbeing":0.8},
+            {"rank":9,"country":"United States","city":"New York","index":0.88,"Airport":0.61,"Climate":0.49,"Cost of Living":0.2,"Economic Power":0.98,"English Proficiency":1,"Freedom":0.86,"Health":0.76,"Infrastructure":0.89,"Luxury":1,"Passport":0.81,"Perception":0.73,"Pollution":0.78,"Real Estate":0.22,"Safety":0.66,"Taxation":0.38,"Ease of Business":0.93,"University":0.91,"Wellbeing":0.75},
+            {"rank":10,"country":"South Korea","city":"Seoul","index":0.88,"Airport":0.79,"Climate":0.5,"Cost of Living":0.68,"Economic Power":0.66,"English Proficiency":0.59,"Freedom":0.83,"Health":0.89,"Infrastructure":0.89,"Luxury":0.7,"Passport":0.79,"Perception":0.78,"Pollution":0.62,"Real Estate":0.32,"Safety":0.8,"Taxation":0.5,"Ease of Business":0.87,"University":0.9,"Wellbeing":0.83},
+            {"rank":11,"country":"United States","city":"San Francisco","index":0.87,"Airport":0.69,"Climate":0.74,"Cost of Living":0.23,"Economic Power":0.91,"English Proficiency":1,"Freedom":0.86,"Health":0.76,"Infrastructure":0.86,"Luxury":0.36,"Passport":0.81,"Perception":0.8,"Pollution":0.84,"Real Estate":0.39,"Safety":0.62,"Taxation":0.41,"Ease of Business":0.91,"University":0.87,"Wellbeing":0.75},
+            {"rank":12,"country":"Canada","city":"Vancouver","index":0.87,"Airport":0.78,"Climate":0.52,"Cost of Living":0.64,"Economic Power":0.28,"English Proficiency":1,"Freedom":0.99,"Health":0.92,"Infrastructure":0.93,"Luxury":0.17,"Passport":0.8,"Perception":0.92,"Pollution":0.9,"Real Estate":0.52,"Safety":0.76,"Taxation":0.53,"Ease of Business":0.87,"University":0.71,"Wellbeing":0.8},
+            {"rank":13,"country":"Switzerland","city":"Zurich","index":0.87,"Airport":0.84,"Climate":0.51,"Cost of Living":0.45,"Economic Power":0.52,"English Proficiency":0.54,"Freedom":0.96,"Health":0.93,"Infrastructure":0.96,"Luxury":0.13,"Passport":0.99,"Perception":0.91,"Pollution":0.89,"Real Estate":0.52,"Safety":0.9,"Taxation":0.52,"Ease of Business":0.91,"University":0.79,"Wellbeing":0.8},
+            {"rank":14,"country":"Australia","city":"Brisbane","index":0.86,"Airport":0.52,"Climate":0.72,"Cost of Living":0.57,"Economic Power":0.22,"English Proficiency":1,"Freedom":0.98,"Health":0.94,"Infrastructure":1,"Luxury":0.19,"Passport":0.76,"Perception":0.87,"Pollution":0.89,"Real Estate":0.59,"Safety":0.8,"Taxation":0.44,"Ease of Business":0.85,"University":0.7,"Wellbeing":0.79},
+            {"rank":15,"country":"France","city":"Paris","index":0.86,"Airport":0.64,"Climate":0.55,"Cost of Living":0.6,"Economic Power":0.63,"English Proficiency":0.57,"Freedom":0.9,"Health":0.91,"Infrastructure":0.96,"Luxury":0.56,"Passport":0.99,"Perception":0.89,"Pollution":0.64,"Real Estate":0.34,"Safety":0.72,"Taxation":0.34,"Ease of Business":0.83,"University":0.85,"Wellbeing":0.68},
+            {"rank":16,"country":"Netherlands","city":"Amsterdam","index":0.85,"Airport":0.77,"Climate":0.52,"Cost of Living":0.56,"Economic Power":0.37,"English Proficiency":0.72,"Freedom":0.99,"Health":0.9,"Infrastructure":0.96,"Luxury":0.18,"Passport":0.99,"Perception":0.92,"Pollution":0.81,"Real Estate":0.66,"Safety":0.75,"Taxation":0.33,"Ease of Business":0.88,"University":0.63,"Wellbeing":0.82},
+            {"rank":17,"country":"Spain","city":"Madrid","index":0.85,"Airport":0.73,"Climate":0.67,"Cost of Living":0.67,"Economic Power":0.45,"English Proficiency":0.58,"Freedom":0.94,"Health":0.9,"Infrastructure":0.93,"Luxury":0.18,"Passport":0.99,"Perception":0.91,"Pollution":0.74,"Real Estate":0.54,"Safety":0.8,"Taxation":0.35,"Ease of Business":0.79,"University":0.62,"Wellbeing":0.8},
+            {"rank":18,"country":"Singapore","city":"Singapore","index":0.85,"Airport":0.85,"Climate":0.2,"Cost of Living":0.61,"Economic Power":0.48,"English Proficiency":1,"Freedom":0.51,"Health":0.91,"Infrastructure":1,"Luxury":0.42,"Passport":0.76,"Perception":0.86,"Pollution":0.75,"Real Estate":0.27,"Safety":0.9,"Taxation":0.74,"Ease of Business":0.94,"University":0.86,"Wellbeing":0.79},
+            {"rank":19,"country":"Ireland","city":"Dublin","index":0.84,"Airport":0.66,"Climate":0.5,"Cost of Living":0.48,"Economic Power":0.37,"English Proficiency":1,"Freedom":0.97,"Health":0.91,"Infrastructure":0.88,"Luxury":0.05,"Passport":0.99,"Perception":0.91,"Pollution":0.83,"Real Estate":0.66,"Safety":0.75,"Taxation":0.33,"Ease of Business":0.84,"University":0.62,"Wellbeing":0.77},
+            {"rank":20,"country":"Germany","city":"Munich","index":0.84,"Airport":0.8,"Climate":0.45,"Cost of Living":0.61,"Economic Power":0.42,"English Proficiency":0.64,"Freedom":0.94,"Health":0.92,"Infrastructure":0.89,"Luxury":0.21,"Passport":1,"Perception":0.91,"Pollution":0.84,"Real Estate":0.3,"Safety":0.84,"Taxation":0.36,"Ease of Business":0.88,"University":0.82,"Wellbeing":0.75},
+            {"rank":21,"country":"New Zealand","city":"Auckland","index":0.83,"Airport":0.73,"Climate":0.65,"Cost of Living":0.56,"Economic Power":0.17,"English Proficiency":1,"Freedom":0.98,"Health":0.92,"Infrastructure":0.93,"Luxury":0.13,"Passport":0.76,"Perception":0.9,"Pollution":0.87,"Real Estate":0.33,"Safety":0.78,"Taxation":0.56,"Ease of Business":0.88,"University":0.58,"Wellbeing":0.81},
+            {"rank":22,"country":"Denmark","city":"Copenhagen","index":0.83,"Airport":0.79,"Climate":0.45,"Cost of Living":0.52,"Economic Power":0.3,"English Proficiency":0.67,"Freedom":0.97,"Health":0.92,"Infrastructure":0.96,"Luxury":0.13,"Passport":0.99,"Perception":0.96,"Pollution":0.83,"Real Estate":0.63,"Safety":0.84,"Taxation":0.39,"Ease of Business":0.87,"University":0.56,"Wellbeing":0.81},
+            {"rank":23,"country":"Finland","city":"Helsinki","index":0.83,"Airport":0.76,"Climate":0.37,"Cost of Living":0.64,"Economic Power":0.36,"English Proficiency":0.68,"Freedom":1,"Health":0.93,"Infrastructure":0.96,"Luxury":0.04,"Passport":1,"Perception":0.91,"Pollution":0.9,"Real Estate":0.55,"Safety":0.84,"Taxation":0.42,"Ease of Business":0.85,"University":0.55,"Wellbeing":0.72},
+            {"rank":24,"country":"Italy","city":"Milan","index":0.83,"Airport":0.52,"Climate":0.53,"Cost of Living":0.63,"Economic Power":0.4,"English Proficiency":0.56,"Freedom":0.89,"Health":0.9,"Infrastructure":0.89,"Luxury":0.43,"Passport":0.99,"Perception":0.93,"Pollution":0.6,"Real Estate":0.6,"Safety":0.76,"Taxation":0.44,"Ease of Business":0.77,"University":0.56,"Wellbeing":0.78},
+            {"rank":25,"country":"Sweden","city":"Stockholm","index":0.83,"Airport":0.54,"Climate":0.37,"Cost of Living":0.53,"Economic Power":0.48,"English Proficiency":0.72,"Freedom":1,"Health":0.93,"Infrastructure":0.96,"Luxury":0.06,"Passport":1,"Perception":0.94,"Pollution":0.9,"Real Estate":0.72,"Safety":0.78,"Taxation":0.33,"Ease of Business":0.87,"University":0.6,"Wellbeing":0.77},
+            {"rank":26,"country":"Austria","city":"Vienna","index":0.83,"Airport":0.72,"Climate":0.65,"Cost of Living":0.67,"Economic Power":0.32,"English Proficiency":0.65,"Freedom":0.93,"Health":0.9,"Infrastructure":1,"Luxury":0.13,"Passport":0.99,"Perception":0.94,"Pollution":0.85,"Real Estate":0.53,"Safety":0.76,"Taxation":0.32,"Ease of Business":0.86,"University":0.56,"Wellbeing":0.72},
+            {"rank":27,"country":"Spain","city":"Barcelona","index":0.82,"Airport":0.7,"Climate":0.76,"Cost of Living":0.68,"Economic Power":0.28,"English Proficiency":0.56,"Freedom":0.94,"Health":0.9,"Infrastructure":0.96,"Luxury":0.18,"Passport":0.99,"Perception":0.93,"Pollution":0.67,"Real Estate":0.38,"Safety":0.79,"Taxation":0.34,"Ease of Business":0.81,"University":0.64,"Wellbeing":0.8},
+            {"rank":28,"country":"Germany","city":"Berlin","index":0.82,"Airport":0.47,"Climate":0.46,"Cost of Living":0.69,"Economic Power":0.28,"English Proficiency":0.64,"Freedom":0.94,"Health":0.92,"Infrastructure":0.96,"Luxury":0.19,"Passport":1,"Perception":0.87,"Pollution":0.75,"Real Estate":0.48,"Safety":0.79,"Taxation":0.36,"Ease of Business":0.88,"University":0.7,"Wellbeing":0.75},
+            {"rank":29,"country":"United States","city":"Boston","index":0.82,"Airport":0.7,"Climate":0.47,"Cost of Living":0.33,"Economic Power":0.5,"English Proficiency":1,"Freedom":0.86,"Health":0.76,"Infrastructure":0.96,"Luxury":0.24,"Passport":0.81,"Perception":0.75,"Pollution":0.88,"Real Estate":0.45,"Safety":0.61,"Taxation":0.44,"Ease of Business":0.92,"University":0.87,"Wellbeing":0.75},
+            {"rank":30,"country":"Isle of Man","city":"Douglas","index":0.82,"Airport":0.37,"Climate":0.48,"Cost of Living":0.64,"Economic Power":0,"English Proficiency":1,"Freedom":0.93,"Health":0.83,"Infrastructure":0.79,"Luxury":0,"Passport":1,"Perception":0.87,"Pollution":0.98,"Real Estate":0.92,"Safety":0.95,"Taxation":0.71,"Ease of Business":0.86,"University":0,"Wellbeing":0.85},
+            {"rank":31,"country":"Germany","city":"Frankfurt","index":0.82,"Airport":0.77,"Climate":0.6,"Cost of Living":0.66,"Economic Power":0.3,"English Proficiency":0.64,"Freedom":0.94,"Health":0.92,"Infrastructure":1,"Luxury":0.23,"Passport":1,"Perception":0.88,"Pollution":0.75,"Real Estate":0.39,"Safety":0.78,"Taxation":0.36,"Ease of Business":0.86,"University":0.52,"Wellbeing":0.75},
+            {"rank":32,"country":"Switzerland","city":"Geneva","index":0.82,"Airport":0.59,"Climate":0.54,"Cost of Living":0.44,"Economic Power":0.36,"English Proficiency":0.62,"Freedom":0.96,"Health":0.93,"Infrastructure":0.96,"Luxury":0.13,"Passport":0.99,"Perception":0.91,"Pollution":0.82,"Real Estate":0.47,"Safety":0.85,"Taxation":0.51,"Ease of Business":0.86,"University":0.53,"Wellbeing":0.8},
+            {"rank":33,"country":"Italy","city":"Rome","index":0.82,"Airport":0.41,"Climate":0.71,"Cost of Living":0.65,"Economic Power":0.32,"English Proficiency":0.55,"Freedom":0.89,"Health":0.9,"Infrastructure":0.93,"Luxury":0.31,"Passport":0.99,"Perception":0.92,"Pollution":0.66,"Real Estate":0.56,"Safety":0.74,"Taxation":0.44,"Ease of Business":0.75,"University":0.5,"Wellbeing":0.78},
+            {"rank":34,"country":"Czech Republic","city":"Prague","index":0.81,"Airport":0.42,"Climate":0.48,"Cost of Living":0.76,"Economic Power":0.28,"English Proficiency":0.65,"Freedom":0.91,"Health":0.87,"Infrastructure":0.88,"Luxury":0.13,"Passport":0.99,"Perception":0.89,"Pollution":0.76,"Real Estate":0.67,"Safety":0.8,"Taxation":0.61,"Ease of Business":0.81,"University":0.39,"Wellbeing":0.69},
+            {"rank":35,"country":"Taiwan","city":"Taipei","index":0.81,"Airport":0.37,"Climate":0.45,"Cost of Living":0.75,"Economic Power":0.54,"English Proficiency":0.52,"Freedom":0.93,"Health":0.8,"Infrastructure":0.86,"Luxury":0.34,"Passport":0.77,"Perception":0.66,"Pollution":0.69,"Real Estate":0.56,"Safety":0.79,"Taxation":0.59,"Ease of Business":0.84,"University":0.64,"Wellbeing":0.73},
+            {"rank":36,"country":"United States","city":"Chicago","index":0.8,"Airport":0.57,"Climate":0.49,"Cost of Living":0.38,"Economic Power":0.57,"English Proficiency":1,"Freedom":0.86,"Health":0.76,"Infrastructure":0.89,"Luxury":0.4,"Passport":0.81,"Perception":0.69,"Pollution":0.77,"Real Estate":0.55,"Safety":0.32,"Taxation":0.45,"Ease of Business":0.9,"University":0.76,"Wellbeing":0.75},
+            {"rank":37,"country":"Portugal","city":"Lisbon","index":0.8,"Airport":0.65,"Climate":0.83,"Cost of Living":0.72,"Economic Power":0,"English Proficiency":0.6,"Freedom":0.96,"Health":0.91,"Infrastructure":0.8,"Luxury":0.14,"Passport":0.99,"Perception":0.72,"Pollution":0.77,"Real Estate":0.58,"Safety":0.83,"Taxation":0.47,"Ease of Business":0.76,"University":0.43,"Wellbeing":0.64},
+            {"rank":38,"country":"United States","city":"Miami","index":0.8,"Airport":0.64,"Climate":0.43,"Cost of Living":0.41,"Economic Power":0.53,"English Proficiency":1,"Freedom":0.86,"Health":0.76,"Infrastructure":0.93,"Luxury":0.68,"Passport":0.81,"Perception":0.76,"Pollution":0.83,"Real Estate":0.47,"Safety":0.4,"Taxation":0.49,"Ease of Business":0.89,"University":0.37,"Wellbeing":0.75},
+            {"rank":39,"country":"Norway","city":"Oslo","index":0.8,"Airport":0.39,"Climate":0.35,"Cost of Living":0.55,"Economic Power":0.36,"English Proficiency":0.69,"Freedom":1,"Health":0.93,"Infrastructure":1,"Luxury":0.05,"Passport":0.99,"Perception":0.91,"Pollution":0.86,"Real Estate":0.6,"Safety":0.8,"Taxation":0.36,"Ease of Business":0.85,"University":0.48,"Wellbeing":0.82},
+            {"rank":40,"country":"Jersey","city":"Saint Helier","index":0.8,"Airport":0.41,"Climate":0.54,"Cost of Living":0.53,"Economic Power":0,"English Proficiency":1,"Freedom":0.93,"Health":0.84,"Infrastructure":0.82,"Luxury":0,"Passport":1,"Perception":0.87,"Pollution":0.85,"Real Estate":0.76,"Safety":0.91,"Taxation":0.76,"Ease of Business":0.83,"University":0,"Wellbeing":0.85},
+            {"rank":41,"country":"Chile","city":"Santiago","index":0.8,"Airport":0.61,"Climate":0.85,"Cost of Living":0.77,"Economic Power":0.36,"English Proficiency":0.54,"Freedom":0.94,"Health":0.85,"Infrastructure":0.86,"Luxury":0.14,"Passport":0.77,"Perception":0.39,"Pollution":0.49,"Real Estate":0.75,"Safety":0.66,"Taxation":0.52,"Ease of Business":0.78,"University":0.56,"Wellbeing":0.73},
+            {"rank":42,"country":"Poland","city":"Warsaw","index":0.8,"Airport":0.69,"Climate":0.48,"Cost of Living":0.79,"Economic Power":0.28,"English Proficiency":0.62,"Freedom":0.84,"Health":0.83,"Infrastructure":0.79,"Luxury":0.13,"Passport":0.97,"Perception":0.59,"Pollution":0.65,"Real Estate":0.84,"Safety":0.83,"Taxation":0.49,"Ease of Business":0.78,"University":0.35,"Wellbeing":0.75},
+            {"rank":43,"country":"Greece","city":"Athens","index":0.78,"Airport":0.65,"Climate":0.73,"Cost of Living":0.77,"Economic Power":0.2,"English Proficiency":0.6,"Freedom":0.87,"Health":0.86,"Infrastructure":0.73,"Luxury":0.16,"Passport":0.99,"Perception":0.84,"Pollution":0.62,"Real Estate":0.72,"Safety":0.65,"Taxation":0.41,"Ease of Business":0.69,"University":0.3,"Wellbeing":0.74},
+            {"rank":44,"country":"Belgium","city":"Brussels","index":0.78,"Airport":0.62,"Climate":0.5,"Cost of Living":0.64,"Economic Power":0.33,"English Proficiency":0.65,"Freedom":0.96,"Health":0.89,"Infrastructure":0.93,"Luxury":0.13,"Passport":0.99,"Perception":0.87,"Pollution":0.68,"Real Estate":0.41,"Safety":0.7,"Taxation":0.28,"Ease of Business":0.79,"University":0.6,"Wellbeing":0.62},
+            {"rank":45,"country":"Turks and Caicos Islands","city":"Providenciales","index":0.78,"Airport":0.4,"Climate":0.67,"Cost of Living":0.6,"Economic Power":0,"English Proficiency":1,"Freedom":0.9,"Health":0.89,"Infrastructure":0.77,"Luxury":0,"Passport":0.74,"Perception":0.74,"Pollution":0.83,"Real Estate":0.76,"Safety":0.65,"Taxation":0.99,"Ease of Business":0.84,"University":0,"Wellbeing":0.7},
+            {"rank":46,"country":"Argentina","city":"Buenos Aires","index":0.77,"Airport":0.54,"Climate":0.71,"Cost of Living":0.86,"Economic Power":0.28,"English Proficiency":0.58,"Freedom":0.84,"Health":0.83,"Infrastructure":0.81,"Luxury":0.12,"Passport":0.74,"Perception":0.55,"Pollution":0.71,"Real Estate":0.55,"Safety":0.55,"Taxation":0.47,"Ease of Business":0.66,"University":0.69,"Wellbeing":0.76},
+            {"rank":47,"country":"Gibraltar","city":"Gibraltar","index":0.77,"Airport":0.44,"Climate":0.77,"Cost of Living":0.59,"Economic Power":0,"English Proficiency":1,"Freedom":0.9,"Health":0.89,"Infrastructure":0.78,"Luxury":0,"Passport":0.73,"Perception":0.76,"Pollution":0.65,"Real Estate":0.49,"Safety":0.9,"Taxation":0.84,"Ease of Business":0.86,"University":0,"Wellbeing":0.85},
+            {"rank":48,"country":"Malta","city":"Valletta","index":0.77,"Airport":0.57,"Climate":0.74,"Cost of Living":0.69,"Economic Power":0,"English Proficiency":1,"Freedom":0.91,"Health":0.9,"Infrastructure":0.82,"Luxury":0.03,"Passport":0.99,"Perception":0.31,"Pollution":0.62,"Real Estate":0.62,"Safety":0.79,"Taxation":0.62,"Ease of Business":0.75,"University":0,"Wellbeing":0.81},
+            {"rank":49,"country":"United Arab Emirates","city":"Abu Dhabi","index":0.76,"Airport":0.6,"Climate":0.55,"Cost of Living":0.64,"Economic Power":0.32,"English Proficiency":0.47,"Freedom":0.17,"Health":0.87,"Infrastructure":0.86,"Luxury":0.23,"Passport":0.72,"Perception":0.67,"Pollution":0.35,"Real Estate":0.9,"Safety":0.86,"Taxation":0.98,"Ease of Business":0.84,"University":0.26,"Wellbeing":0.87},
+            {"rank":50,"country":"Mexico","city":"Mexico City","index":0.76,"Airport":0.3,"Climate":0.88,"Cost of Living":0.82,"Economic Power":0.4,"English Proficiency":0.53,"Freedom":0.63,"Health":0.83,"Infrastructure":0.46,"Luxury":0.29,"Passport":0.75,"Perception":0.51,"Pollution":0.54,"Real Estate":0.7,"Safety":0.42,"Taxation":0.55,"Ease of Business":0.74,"University":0.63,"Wellbeing":0.87},
+            {"rank":51,"country":"Hungary","city":"Budapest","index":0.75,"Airport":0.43,"Climate":0.59,"Cost of Living":0.79,"Economic Power":0.22,"English Proficiency":0.65,"Freedom":0.7,"Health":0.79,"Infrastructure":0.84,"Luxury":0.11,"Passport":0.99,"Perception":0.84,"Pollution":0.68,"Real Estate":0.77,"Safety":0.76,"Taxation":0.57,"Ease of Business":0.75,"University":0,"Wellbeing":0.46},
+            {"rank":52,"country":"Turks and Caicos Islands","city":"Cockburn Town","index":0.75,"Airport":0.4,"Climate":0.67,"Cost of Living":0.47,"Economic Power":0.14,"English Proficiency":1,"Freedom":0.9,"Health":0.89,"Infrastructure":0.75,"Luxury":0,"Passport":0.74,"Perception":0.67,"Pollution":0.8,"Real Estate":0.72,"Safety":0.52,"Taxation":0.99,"Ease of Business":0.65,"University":0,"Wellbeing":0.7},
+            {"rank":53,"country":"Bermuda","city":"Hamilton","index":0.75,"Airport":0.36,"Climate":0.68,"Cost of Living":0.18,"Economic Power":0,"English Proficiency":1,"Freedom":0.9,"Health":0.89,"Infrastructure":0.81,"Luxury":0,"Passport":0.75,"Perception":0.71,"Pollution":0.85,"Real Estate":0.65,"Safety":0.52,"Taxation":0.94,"Ease of Business":0.67,"University":0.38,"Wellbeing":0.7},
+            {"rank":54,"country":"Malaysia","city":"Kuala Lumpur","index":0.75,"Airport":0.48,"Climate":0.02,"Cost of Living":0.82,"Economic Power":0.36,"English Proficiency":0.65,"Freedom":0.52,"Health":0.84,"Infrastructure":0.8,"Luxury":0.31,"Passport":0.74,"Perception":0.58,"Pollution":0.55,"Real Estate":0.76,"Safety":0.57,"Taxation":0.72,"Ease of Business":0.82,"University":0.63,"Wellbeing":0.84},
+            {"rank":55,"country":"Macau","city":"Macau","index":0.75,"Airport":0.41,"Climate":0.5,"Cost of Living":0.68,"Economic Power":0,"English Proficiency":0.53,"Freedom":0.8,"Health":0.93,"Infrastructure":0.87,"Luxury":0.26,"Passport":0.79,"Perception":0.72,"Pollution":0.76,"Real Estate":0.54,"Safety":0.81,"Taxation":0.81,"Ease of Business":0.68,"University":0.3,"Wellbeing":0.7},
+            {"rank":56,"country":"Brazil","city":"Sao Paulo","index":0.75,"Airport":0.57,"Climate":0.73,"Cost of Living":0.8,"Economic Power":0.5,"English Proficiency":0.54,"Freedom":0.75,"Health":0.84,"Infrastructure":0.66,"Luxury":0.18,"Passport":0.76,"Perception":0.53,"Pollution":0.59,"Real Estate":0.52,"Safety":0.33,"Taxation":0.52,"Ease of Business":0.63,"University":0.62,"Wellbeing":0.85},
+            {"rank":57,"country":"Lithuania","city":"Vilnius","index":0.75,"Airport":0.42,"Climate":0.37,"Cost of Living":0.78,"Economic Power":0,"English Proficiency":0.58,"Freedom":0.91,"Health":0.83,"Infrastructure":0.78,"Luxury":0,"Passport":0.99,"Perception":0.63,"Pollution":0.77,"Real Estate":0.75,"Safety":0.73,"Taxation":0.69,"Ease of Business":0.78,"University":0.29,"Wellbeing":0.69},
+            {"rank":58,"country":"Romania","city":"Bucharest","index":0.74,"Airport":0.51,"Climate":0.54,"Cost of Living":0.82,"Economic Power":0.14,"English Proficiency":0.6,"Freedom":0.81,"Health":0.75,"Infrastructure":0.66,"Luxury":0.12,"Passport":0.97,"Perception":0.5,"Pollution":0.6,"Real Estate":0.89,"Safety":0.8,"Taxation":0.61,"Ease of Business":0.74,"University":0,"Wellbeing":0.66},
+            {"rank":59,"country":"United Arab Emirates","city":"Dubai","index":0.74,"Airport":0.71,"Climate":0.54,"Cost of Living":0.6,"Economic Power":0.36,"English Proficiency":0.55,"Freedom":0.17,"Health":0.87,"Infrastructure":0.86,"Luxury":0.26,"Passport":0.72,"Perception":0.84,"Pollution":0.29,"Real Estate":0.83,"Safety":0.81,"Taxation":0.98,"Ease of Business":0.86,"University":0,"Wellbeing":0.87},
+            {"rank":60,"country":"Cayman Islands","city":"George Town","index":0.74,"Airport":0.44,"Climate":0.67,"Cost of Living":0.28,"Economic Power":0.17,"English Proficiency":1,"Freedom":0.9,"Health":0.89,"Infrastructure":0.76,"Luxury":0.03,"Passport":0.73,"Perception":0.68,"Pollution":0.89,"Real Estate":0.58,"Safety":0.44,"Taxation":1,"Ease of Business":0.85,"University":0,"Wellbeing":0.7},
+            {"rank":61,"country":"Slovakia","city":"Bratislava","index":0.73,"Airport":0.41,"Climate":0.58,"Cost of Living":0.78,"Economic Power":0.17,"English Proficiency":0.58,"Freedom":0.88,"Health":0.85,"Infrastructure":0.82,"Luxury":0,"Passport":0.99,"Perception":0.28,"Pollution":0.74,"Real Estate":0.86,"Safety":0.73,"Taxation":0.53,"Ease of Business":0.73,"University":0,"Wellbeing":0.7},
+            {"rank":62,"country":"Slovenia","city":"Ljubljana","index":0.73,"Airport":0.33,"Climate":0.5,"Cost of Living":0.77,"Economic Power":0,"English Proficiency":0.65,"Freedom":0.94,"Health":0.88,"Infrastructure":0.88,"Luxury":0,"Passport":0.99,"Perception":0.77,"Pollution":0.77,"Real Estate":0.68,"Safety":0.8,"Taxation":0.45,"Ease of Business":0.72,"University":0,"Wellbeing":0.74},
+            {"rank":63,"country":"Russia","city":"Moscow","index":0.73,"Airport":0.55,"Climate":0.43,"Cost of Living":0.77,"Economic Power":0.64,"English Proficiency":0.53,"Freedom":0.2,"Health":0.74,"Infrastructure":0.84,"Luxury":0.43,"Passport":0.45,"Perception":0.65,"Pollution":0.67,"Real Estate":0.66,"Safety":0.64,"Taxation":0.65,"Ease of Business":0.76,"University":0.63,"Wellbeing":0.55},
+            {"rank":64,"country":"Liechtenstein","city":"Vaduz","index":0.73,"Airport":0.27,"Climate":0.52,"Cost of Living":0.4,"Economic Power":0.1,"English Proficiency":0,"Freedom":0.9,"Health":0.84,"Infrastructure":0.91,"Luxury":0,"Passport":0.99,"Perception":0.87,"Pollution":0.96,"Real Estate":0.88,"Safety":0.97,"Taxation":0.8,"Ease of Business":0.87,"University":0,"Wellbeing":0.85},
+            {"rank":65,"country":"Greece","city":"Corfu","index":0.72,"Airport":0.44,"Climate":0.63,"Cost of Living":0.79,"Economic Power":0,"English Proficiency":0.58,"Freedom":0.87,"Health":0.86,"Infrastructure":0.67,"Luxury":0,"Passport":0.99,"Perception":0.69,"Pollution":0.8,"Real Estate":0.71,"Safety":0.79,"Taxation":0.41,"Ease of Business":0.68,"University":0,"Wellbeing":0.74},
+            {"rank":66,"country":"Bahamas","city":"Nassau","index":0.72,"Airport":0.38,"Climate":0.63,"Cost of Living":0.53,"Economic Power":0.17,"English Proficiency":1,"Freedom":0.91,"Health":0.81,"Infrastructure":0.66,"Luxury":0.03,"Passport":0.74,"Perception":0.68,"Pollution":0.7,"Real Estate":0.72,"Safety":0.22,"Taxation":0.96,"Ease of Business":0.57,"University":0,"Wellbeing":0.93},
+            {"rank":67,"country":"France","city":"Nice","index":0.72,"Airport":0.47,"Climate":0.72,"Cost of Living":0.7,"Economic Power":0,"English Proficiency":0.55,"Freedom":0.9,"Health":0.91,"Infrastructure":0.87,"Luxury":0.05,"Passport":0.99,"Perception":0.77,"Pollution":0.72,"Real Estate":0.59,"Safety":0.77,"Taxation":0.34,"Ease of Business":0.78,"University":0,"Wellbeing":0.68},
+            {"rank":68,"country":"Cyprus","city":"Limassol","index":0.71,"Airport":0.16,"Climate":0.84,"Cost of Living":0.72,"Economic Power":0,"English Proficiency":0,"Freedom":0.94,"Health":0.9,"Infrastructure":0.7,"Luxury":0,"Passport":0.96,"Perception":0.68,"Pollution":0.66,"Real Estate":0.9,"Safety":0.79,"Taxation":0.63,"Ease of Business":0.76,"University":0,"Wellbeing":0.77},
+            {"rank":69,"country":"Cyprus","city":"Nicosia","index":0.71,"Airport":0.41,"Climate":0.72,"Cost of Living":0.74,"Economic Power":0.14,"English Proficiency":0,"Freedom":0.94,"Health":0.9,"Infrastructure":0.67,"Luxury":0.03,"Passport":0.96,"Perception":0.34,"Pollution":0.61,"Real Estate":0.92,"Safety":0.81,"Taxation":0.63,"Ease of Business":0.76,"University":0,"Wellbeing":0.77},
+            {"rank":70,"country":"Costa Rica","city":"San Jose","index":0.71,"Airport":0.37,"Climate":0.68,"Cost of Living":0.79,"Economic Power":0,"English Proficiency":0.55,"Freedom":0.91,"Health":0.85,"Infrastructure":0.59,"Luxury":0,"Passport":0.69,"Perception":0.63,"Pollution":0.66,"Real Estate":0.86,"Safety":0.66,"Taxation":0.63,"Ease of Business":0.75,"University":0,"Wellbeing":0.84},
+            {"rank":71,"country":"China","city":"Shanghai","index":0.71,"Airport":0.52,"Climate":0.49,"Cost of Living":0.73,"Economic Power":0.78,"English Proficiency":0.58,"Freedom":0.11,"Health":0.58,"Infrastructure":0.75,"Luxury":0.82,"Passport":0.35,"Perception":0.78,"Pollution":0.43,"Real Estate":0,"Safety":0.72,"Taxation":0.54,"Ease of Business":0.75,"University":0.87,"Wellbeing":0.7},
+            {"rank":72,"country":"Croatia","city":"Split","index":0.71,"Airport":0.33,"Climate":0.69,"Cost of Living":0.8,"Economic Power":0,"English Proficiency":0.6,"Freedom":0.85,"Health":0.84,"Infrastructure":0.65,"Luxury":0,"Passport":0.97,"Perception":0.28,"Pollution":0.82,"Real Estate":0.76,"Safety":0.81,"Taxation":0.5,"Ease of Business":0.72,"University":0,"Wellbeing":0.61},
+            {"rank":73,"country":"Seychelles","city":"Victoria","index":0.71,"Airport":0.41,"Climate":0.4,"Cost of Living":0.71,"Economic Power":0,"English Proficiency":1,"Freedom":0.71,"Health":0.84,"Infrastructure":0.73,"Luxury":0,"Passport":0.69,"Perception":0.31,"Pollution":0.79,"Real Estate":0.56,"Safety":0.73,"Taxation":0.71,"Ease of Business":0.67,"University":0.37,"Wellbeing":0.7},
+            {"rank":74,"country":"Colombia","city":"Bogota","index":0.7,"Airport":0.69,"Climate":0.67,"Cost of Living":0.8,"Economic Power":0.26,"English Proficiency":0.49,"Freedom":0.66,"Health":0.79,"Infrastructure":0.64,"Luxury":0.11,"Passport":0.68,"Perception":0.44,"Pollution":0.61,"Real Estate":0.7,"Safety":0.29,"Taxation":0.53,"Ease of Business":0.75,"University":0.48,"Wellbeing":0.83},
+            {"rank":75,"country":"Turkey","city":"Istanbul","index":0.7,"Airport":0.6,"Climate":0.66,"Cost of Living":0.81,"Economic Power":0.42,"English Proficiency":0.47,"Freedom":0.31,"Health":0.81,"Infrastructure":0.68,"Luxury":0.24,"Passport":0.44,"Perception":0.71,"Pollution":0.61,"Real Estate":0.75,"Safety":0.69,"Taxation":0.52,"Ease of Business":0.74,"University":0.28,"Wellbeing":0.72},
+            {"rank":76,"country":"Peru","city":"Lima","index":0.7,"Airport":0.49,"Climate":0.85,"Cost of Living":0.83,"Economic Power":0.28,"English Proficiency":0.51,"Freedom":0.73,"Health":0.75,"Infrastructure":0.75,"Luxury":0,"Passport":0.71,"Perception":0.53,"Pollution":0.43,"Real Estate":0.77,"Safety":0.51,"Taxation":0.62,"Ease of Business":0.71,"University":0,"Wellbeing":0.81},
+            {"rank":77,"country":"Luxembourg","city":"Luxembourg City","index":0.7,"Airport":0.42,"Climate":0.44,"Cost of Living":0.55,"Economic Power":0,"English Proficiency":0.66,"Freedom":0.98,"Health":0.92,"Infrastructure":0.93,"Luxury":0.06,"Passport":0.99,"Perception":0.45,"Pollution":0.85,"Real Estate":0.29,"Safety":0.85,"Taxation":0.53,"Ease of Business":0.83,"University":0,"Wellbeing":0.77},
+            {"rank":78,"country":"Uruguay","city":"Montevideo","index":0.7,"Airport":0.36,"Climate":0.79,"Cost of Living":0.79,"Economic Power":0,"English Proficiency":0.53,"Freedom":0.98,"Health":0.86,"Infrastructure":0.79,"Luxury":0,"Passport":0.73,"Perception":0.69,"Pollution":0.74,"Real Estate":0.75,"Safety":0.48,"Taxation":0.5,"Ease of Business":0.68,"University":0,"Wellbeing":0.71},
+            {"rank":79,"country":"Mauritius","city":"Port Louis","index":0.7,"Airport":0.22,"Climate":0.6,"Cost of Living":0.79,"Economic Power":0,"English Proficiency":1,"Freedom":0.89,"Health":0.84,"Infrastructure":0.69,"Luxury":0.03,"Passport":0.66,"Perception":0.29,"Pollution":0.77,"Real Estate":0.55,"Safety":0.66,"Taxation":0.69,"Ease of Business":0.72,"University":0,"Wellbeing":0.73},
+            {"rank":80,"country":"Brazil","city":"Rio de Janeiro","index":0.7,"Airport":0.61,"Climate":0.56,"Cost of Living":0.82,"Economic Power":0.37,"English Proficiency":0.53,"Freedom":0.75,"Health":0.84,"Infrastructure":0.71,"Luxury":0.1,"Passport":0.76,"Perception":0.7,"Pollution":0.62,"Real Estate":0.55,"Safety":0.23,"Taxation":0.52,"Ease of Business":0.65,"University":0.35,"Wellbeing":0.85},
+            {"rank":81,"country":"Saudi Arabia","city":"Riyadh","index":0.7,"Airport":0.51,"Climate":0.62,"Cost of Living":0.82,"Economic Power":0.33,"English Proficiency":0.44,"Freedom":0.07,"Health":0.86,"Infrastructure":0.68,"Luxury":0.17,"Passport":0.34,"Perception":0.49,"Pollution":0.13,"Real Estate":1,"Safety":0.79,"Taxation":0.85,"Ease of Business":0.69,"University":0.37,"Wellbeing":0.89},
+            {"rank":82,"country":"British Virgin Islands","city":"Road town","index":0.7,"Airport":0.39,"Climate":0.52,"Cost of Living":0.32,"Economic Power":0,"English Proficiency":1,"Freedom":0.9,"Health":0.89,"Infrastructure":0.72,"Luxury":0,"Passport":0.73,"Perception":0.65,"Pollution":0.88,"Real Estate":0.53,"Safety":0.41,"Taxation":0.98,"Ease of Business":0.78,"University":0,"Wellbeing":0.7},
+            {"rank":83,"country":"Antigua and Barbuda","city":"Saint John's","index":0.7,"Airport":0.42,"Climate":0.53,"Cost of Living":0.74,"Economic Power":0,"English Proficiency":1,"Freedom":0.84,"Health":0.89,"Infrastructure":0.64,"Luxury":0,"Passport":0.68,"Perception":0.24,"Pollution":0.78,"Real Estate":0.69,"Safety":0.46,"Taxation":0.87,"Ease of Business":0.66,"University":0,"Wellbeing":0.7},
+            {"rank":84,"country":"Andorra","city":"Andorra la Vella","index":0.69,"Airport":0,"Climate":0.5,"Cost of Living":0.74,"Economic Power":0,"English Proficiency":0,"Freedom":0.94,"Health":0.88,"Infrastructure":0.87,"Luxury":0,"Passport":0.75,"Perception":0.64,"Pollution":0.81,"Real Estate":0.81,"Safety":0.96,"Taxation":0.78,"Ease of Business":0.7,"University":0,"Wellbeing":0.85},
+            {"rank":85,"country":"Thailand","city":"Bangkok","index":0.69,"Airport":0.64,"Climate":0.19,"Cost of Living":0.76,"Economic Power":0.5,"English Proficiency":0.51,"Freedom":0.3,"Health":0.81,"Infrastructure":0.7,"Luxury":0.34,"Passport":0.33,"Perception":0.77,"Pollution":0.54,"Real Estate":0.72,"Safety":0.65,"Taxation":0.72,"Ease of Business":0.77,"University":0.41,"Wellbeing":0.72},
+            {"rank":86,"country":"Saint Lucia","city":"Castries","index":0.69,"Airport":0.44,"Climate":0.61,"Cost of Living":0.83,"Economic Power":0,"English Proficiency":1,"Freedom":0.85,"Health":0.79,"Infrastructure":0.65,"Luxury":0,"Passport":0.67,"Perception":0.37,"Pollution":0.74,"Real Estate":0.81,"Safety":0.24,"Taxation":0.65,"Ease of Business":0.71,"University":0,"Wellbeing":0.7},
+            {"rank":87,"country":"Oman","city":"Muscat","index":0.69,"Airport":0.39,"Climate":0.58,"Cost of Living":0.78,"Economic Power":0.17,"English Proficiency":0.46,"Freedom":0.23,"Health":0.86,"Infrastructure":0.86,"Luxury":0.08,"Passport":0.44,"Perception":0.25,"Pollution":0.55,"Real Estate":0.89,"Safety":0.79,"Taxation":0.93,"Ease of Business":0.67,"University":0.25,"Wellbeing":0.97},
+            {"rank":88,"country":"Estonia","city":"Tallinn","index":0.69,"Airport":0.43,"Climate":0.43,"Cost of Living":0.75,"Economic Power":0,"English Proficiency":0,"Freedom":0.94,"Health":0.85,"Infrastructure":0.76,"Luxury":0,"Passport":0.99,"Perception":0.65,"Pollution":0.92,"Real Estate":0.8,"Safety":0.78,"Taxation":0.57,"Ease of Business":0.81,"University":0,"Wellbeing":0.66},
+            {"rank":89,"country":"Anguilla","city":"The Valley","index":0.69,"Airport":0.44,"Climate":0.55,"Cost of Living":0.36,"Economic Power":0,"English Proficiency":1,"Freedom":0.9,"Health":0.89,"Infrastructure":0.73,"Luxury":0,"Passport":0.71,"Perception":0.64,"Pollution":0.86,"Real Estate":0.39,"Safety":0.45,"Taxation":0.97,"Ease of Business":0.8,"University":0,"Wellbeing":0.7},
+            {"rank":90,"country":"Serbia","city":"Belgrade","index":0.68,"Airport":0.36,"Climate":0.61,"Cost of Living":0.83,"Economic Power":0.17,"English Proficiency":0.6,"Freedom":0.67,"Health":0.74,"Infrastructure":0.72,"Luxury":0,"Passport":0.68,"Perception":0.42,"Pollution":0.63,"Real Estate":0.76,"Safety":0.73,"Taxation":0.6,"Ease of Business":0.7,"University":0,"Wellbeing":0.68},
+            {"rank":91,"country":"Barbados","city":"Bridgetown","index":0.68,"Airport":0.37,"Climate":0.49,"Cost of Living":0.66,"Economic Power":0,"English Proficiency":1,"Freedom":0.96,"Health":0.86,"Infrastructure":0.65,"Luxury":0,"Passport":0.72,"Perception":0.34,"Pollution":0.8,"Real Estate":0.44,"Safety":0.56,"Taxation":0.57,"Ease of Business":0.61,"University":0,"Wellbeing":0.93},
+            {"rank":92,"country":"Vanuatu","city":"Port Vila","index":0.68,"Airport":0.42,"Climate":0.5,"Cost of Living":0.6,"Economic Power":0,"English Proficiency":1,"Freedom":0.82,"Health":0.68,"Infrastructure":0.52,"Luxury":0,"Passport":0.66,"Perception":0.35,"Pollution":0.67,"Real Estate":0.66,"Safety":0.67,"Taxation":0.9,"Ease of Business":0.72,"University":0,"Wellbeing":0.7},
+            {"rank":93,"country":"China","city":"Beijing","index":0.67,"Airport":0.45,"Climate":0.53,"Cost of Living":0.74,"Economic Power":0.81,"English Proficiency":0.55,"Freedom":0.11,"Health":0.58,"Infrastructure":0.86,"Luxury":0.46,"Passport":0.35,"Perception":0.45,"Pollution":0.28,"Real Estate":0,"Safety":0.72,"Taxation":0.54,"Ease of Business":0.75,"University":0.85,"Wellbeing":0.7},
+            {"rank":94,"country":"South Africa","city":"Cape Town","index":0.67,"Airport":0.53,"Climate":0.84,"Cost of Living":0.76,"Economic Power":0.28,"English Proficiency":1,"Freedom":0.79,"Health":0.6,"Infrastructure":0.69,"Luxury":0.13,"Passport":0.32,"Perception":0.52,"Pollution":0.75,"Real Estate":0.44,"Safety":-0.1,"Taxation":0.51,"Ease of Business":0.71,"University":0.45,"Wellbeing":0.74},
+            {"rank":95,"country":"Qatar","city":"Doha","index":0.67,"Airport":0.65,"Climate":0.58,"Cost of Living":0.68,"Economic Power":0.26,"English Proficiency":0,"Freedom":0.25,"Health":0.89,"Infrastructure":0.68,"Luxury":0.12,"Passport":0.35,"Perception":0.65,"Pollution":0.2,"Real Estate":0.94,"Safety":0.82,"Taxation":0.97,"Ease of Business":0.75,"University":0.3,"Wellbeing":0.83},
+            {"rank":96,"country":"South Africa","city":"Johannesburg","index":0.67,"Airport":0.48,"Climate":0.86,"Cost of Living":0.79,"Economic Power":0.3,"English Proficiency":1,"Freedom":0.79,"Health":0.6,"Infrastructure":0.7,"Luxury":0.15,"Passport":0.32,"Perception":0.52,"Pollution":0.45,"Real Estate":0.51,"Safety":0.11,"Taxation":0.51,"Ease of Business":0.68,"University":0.35,"Wellbeing":0.74},
+            {"rank":97,"country":"Kuwait","city":"Kuwait City","index":0.67,"Airport":0.49,"Climate":0.59,"Cost of Living":0.67,"Economic Power":0.22,"English Proficiency":0.46,"Freedom":0.36,"Health":0.87,"Infrastructure":0.86,"Luxury":0.16,"Passport":0.42,"Perception":0.27,"Pollution":0.17,"Real Estate":0.87,"Safety":0.77,"Taxation":0.96,"Ease of Business":0.68,"University":0,"Wellbeing":0.88},
+            {"rank":98,"country":"Bulgaria","city":"Sofia","index":0.67,"Airport":0.4,"Climate":0.55,"Cost of Living":0.83,"Economic Power":0,"English Proficiency":0.61,"Freedom":0.8,"Health":0.69,"Infrastructure":0.55,"Luxury":0,"Passport":0.98,"Perception":0.23,"Pollution":0.61,"Real Estate":0.59,"Safety":0.73,"Taxation":0.68,"Ease of Business":0.74,"University":0,"Wellbeing":0.56},
+            {"rank":99,"country":"Iceland","city":"Reykjavik","index":0.66,"Airport":0.45,"Climate":0.24,"Cost of Living":0.52,"Economic Power":0,"English Proficiency":0,"Freedom":0.94,"Health":0.93,"Infrastructure":0.84,"Luxury":0,"Passport":0.99,"Perception":0.44,"Pollution":0.87,"Real Estate":0.81,"Safety":0.89,"Taxation":0.47,"Ease of Business":0.8,"University":0,"Wellbeing":0.75},
+            {"rank":100,"country":"Albania","city":"Sarande","index":0.66,"Airport":0.27,"Climate":0.53,"Cost of Living":0.85,"Economic Power":0,"English Proficiency":0.51,"Freedom":0.68,"Health":0.76,"Infrastructure":0.64,"Luxury":0,"Passport":0.66,"Perception":0.46,"Pollution":0.76,"Real Estate":0.86,"Safety":0.78,"Taxation":0.55,"Ease of Business":0.73,"University":0,"Wellbeing":0.68},
+            {"rank":101,"country":"Georgia","city":"Tbilisi","index":0.66,"Airport":0.37,"Climate":0.56,"Cost of Living":0.86,"Economic Power":0.1,"English Proficiency":0.52,"Freedom":0.63,"Health":0.7,"Infrastructure":0.56,"Luxury":0,"Passport":0.65,"Perception":0.29,"Pollution":0.54,"Real Estate":0.85,"Safety":0.74,"Taxation":0.71,"Ease of Business":0.75,"University":0,"Wellbeing":0.71},
+            {"rank":102,"country":"Indonesia","city":"Jakarta","index":0.65,"Airport":0.41,"Climate":0.34,"Cost of Living":0.81,"Economic Power":0.39,"English Proficiency":0.54,"Freedom":0.62,"Health":0.64,"Infrastructure":0.57,"Luxury":0.24,"Passport":0.25,"Perception":0.5,"Pollution":0.38,"Real Estate":0.61,"Safety":0.72,"Taxation":0.61,"Ease of Business":0.72,"University":0.39,"Wellbeing":0.78},
+            {"rank":103,"country":"Saudi Arabia","city":"Jeddah","index":0.65,"Airport":0.18,"Climate":0.55,"Cost of Living":0.83,"Economic Power":0,"English Proficiency":0.44,"Freedom":0.07,"Health":0.86,"Infrastructure":0.75,"Luxury":0.13,"Passport":0.34,"Perception":0.49,"Pollution":0.24,"Real Estate":1,"Safety":0.78,"Taxation":0.85,"Ease of Business":0.7,"University":0.38,"Wellbeing":0.89},
+            {"rank":104,"country":"Monaco","city":"Monaco","index":0.65,"Airport":0.3,"Climate":0.7,"Cost of Living":0,"Economic Power":0.32,"English Proficiency":0,"Freedom":0.82,"Health":1,"Infrastructure":0.94,"Luxury":0.13,"Passport":0.75,"Perception":0.82,"Pollution":0.67,"Real Estate":0,"Safety":0.94,"Taxation":0.88,"Ease of Business":0.83,"University":0,"Wellbeing":0.85},
+            {"rank":105,"country":"Grenada","city":"Saint George's","index":0.65,"Airport":0.39,"Climate":0.53,"Cost of Living":0.55,"Economic Power":0,"English Proficiency":1,"Freedom":0.89,"Health":0.63,"Infrastructure":0.49,"Luxury":0,"Passport":0.7,"Perception":0.18,"Pollution":0.8,"Real Estate":0.68,"Safety":0.63,"Taxation":0.65,"Ease of Business":0.59,"University":0,"Wellbeing":0.7},
+            {"rank":106,"country":"Brazil","city":"Belo Horizonte","index":0.64,"Airport":0.5,"Climate":0.73,"Cost of Living":0.84,"Economic Power":0.17,"English Proficiency":0.5,"Freedom":0.75,"Health":0.84,"Infrastructure":0.65,"Luxury":0,"Passport":0.76,"Perception":0.53,"Pollution":0.69,"Real Estate":0.51,"Safety":0.1,"Taxation":0.52,"Ease of Business":0.63,"University":0,"Wellbeing":0.85},
+            {"rank":107,"country":"Montenegro","city":"Budva","index":0.64,"Airport":0.35,"Climate":0.59,"Cost of Living":0.82,"Economic Power":0,"English Proficiency":0,"Freedom":0.65,"Health":0.76,"Infrastructure":0.68,"Luxury":0,"Passport":0.67,"Perception":0.54,"Pollution":0.79,"Real Estate":0.78,"Safety":0.8,"Taxation":0.64,"Ease of Business":0.73,"University":0,"Wellbeing":0.73},
+            {"rank":108,"country":"India","city":"New Delhi","index":0.64,"Airport":0.48,"Climate":0.54,"Cost of Living":0.87,"Economic Power":0.45,"English Proficiency":0.7,"Freedom":0.75,"Health":0.52,"Infrastructure":0.59,"Luxury":0.15,"Passport":0.22,"Perception":0.54,"Pollution":-0.09,"Real Estate":0.55,"Safety":0.58,"Taxation":0.59,"Ease of Business":0.67,"University":0.37,"Wellbeing":0.48},
+            {"rank":109,"country":"Latvia","city":"Riga","index":0.64,"Airport":0.4,"Climate":0.45,"Cost of Living":0.76,"Economic Power":0,"English Proficiency":0,"Freedom":0.87,"Health":0.79,"Infrastructure":0.71,"Luxury":0,"Passport":0.98,"Perception":0.31,"Pollution":0.75,"Real Estate":0.87,"Safety":0.68,"Taxation":0.57,"Ease of Business":0.77,"University":0,"Wellbeing":0.54},
+            {"rank":110,"country":"Kazakhstan","city":"Astana","index":0.63,"Airport":0.36,"Climate":0.49,"Cost of Living":0.86,"Economic Power":0.17,"English Proficiency":0.45,"Freedom":0.22,"Health":0.75,"Infrastructure":0.75,"Luxury":0,"Passport":0.28,"Perception":0.54,"Pollution":0.65,"Real Estate":0.86,"Safety":0.64,"Taxation":0.76,"Ease of Business":0.7,"University":0.28,"Wellbeing":0.52},
+            {"rank":111,"country":"India","city":"Bangalore","index":0.63,"Airport":0.28,"Climate":0.66,"Cost of Living":0.83,"Economic Power":0.36,"English Proficiency":0.57,"Freedom":0.75,"Health":0.52,"Infrastructure":0.5,"Luxury":0.05,"Passport":0.22,"Perception":0.49,"Pollution":0.35,"Real Estate":0.54,"Safety":0.66,"Taxation":0.59,"Ease of Business":0.68,"University":0.37,"Wellbeing":0.48},
+            {"rank":112,"country":"Brazil","city":"Brasilia","index":0.63,"Airport":0.64,"Climate":0.7,"Cost of Living":0.81,"Economic Power":0,"English Proficiency":0.55,"Freedom":0.75,"Health":0.84,"Infrastructure":0.65,"Luxury":0,"Passport":0.76,"Perception":0.53,"Pollution":0.47,"Real Estate":0.6,"Safety":0.15,"Taxation":0.52,"Ease of Business":0.62,"University":0,"Wellbeing":0.85},
+            {"rank":113,"country":"Colombia","city":"Cali","index":0.63,"Airport":0.34,"Climate":0.67,"Cost of Living":0.95,"Economic Power":0,"English Proficiency":0.49,"Freedom":0.66,"Health":0.79,"Infrastructure":0.55,"Luxury":0,"Passport":0.68,"Perception":0.44,"Pollution":0.7,"Real Estate":0.72,"Safety":0.25,"Taxation":0.53,"Ease of Business":0.69,"University":0,"Wellbeing":0.83},
+            {"rank":114,"country":"China","city":"Guangzhou","index":0.63,"Airport":0.35,"Climate":0.48,"Cost of Living":0.83,"Economic Power":0.71,"English Proficiency":0.51,"Freedom":0.11,"Health":0.58,"Infrastructure":0.77,"Luxury":0.26,"Passport":0.35,"Perception":0.45,"Pollution":0.47,"Real Estate":0.36,"Safety":0.71,"Taxation":0.56,"Ease of Business":0.73,"University":0.39,"Wellbeing":0.7},
+            {"rank":115,"country":"Ukraine","city":"Kiev","index":0.63,"Airport":0.27,"Climate":0.45,"Cost of Living":0.84,"Economic Power":0.22,"English Proficiency":0.57,"Freedom":0.6,"Health":0.72,"Infrastructure":0.43,"Luxury":0.04,"Passport":0.69,"Perception":0.39,"Pollution":0.6,"Real Estate":0.73,"Safety":0.64,"Taxation":0.61,"Ease of Business":0.62,"University":0,"Wellbeing":0.48},
+            {"rank":116,"country":"India","city":"Mumbai","index":0.63,"Airport":0.72,"Climate":0.22,"Cost of Living":0.83,"Economic Power":0.59,"English Proficiency":0.68,"Freedom":0.75,"Health":0.52,"Infrastructure":0.52,"Luxury":0.13,"Passport":0.22,"Perception":0.49,"Pollution":0.29,"Real Estate":0.28,"Safety":0.74,"Taxation":0.59,"Ease of Business":0.69,"University":0.39,"Wellbeing":0.48},
+            {"rank":117,"country":"Ecuador","city":"Quito","index":0.63,"Airport":0.62,"Climate":0.74,"Cost of Living":0.81,"Economic Power":0,"English Proficiency":0.52,"Freedom":0.63,"Health":0.78,"Infrastructure":0.64,"Luxury":0,"Passport":0.33,"Perception":0.18,"Pollution":0.62,"Real Estate":0.88,"Safety":0.65,"Taxation":0.49,"Ease of Business":0.6,"University":0,"Wellbeing":0.75},
+            {"rank":118,"country":"Paraguay","city":"Asuncion","index":0.62,"Airport":0.4,"Climate":0.59,"Cost of Living":0.85,"Economic Power":0,"English Proficiency":0,"Freedom":0.65,"Health":0.71,"Infrastructure":0.64,"Luxury":0,"Passport":0.72,"Perception":0.45,"Pollution":0.64,"Real Estate":0.82,"Safety":0.56,"Taxation":0.75,"Ease of Business":0.6,"University":0,"Wellbeing":0.77},
+            {"rank":119,"country":"Belarus","city":"Minsk","index":0.62,"Airport":0.24,"Climate":0.51,"Cost of Living":0.83,"Economic Power":0,"English Proficiency":0.57,"Freedom":0.19,"Health":0.76,"Infrastructure":0.67,"Luxury":0,"Passport":0.35,"Perception":0.51,"Pollution":0.74,"Real Estate":0.79,"Safety":0.72,"Taxation":0.66,"Ease of Business":0.66,"University":0.33,"Wellbeing":0.58},
+            {"rank":120,"country":"Dominica","city":"Roseau","index":0.62,"Airport":0.22,"Climate":0.46,"Cost of Living":0.74,"Economic Power":0,"English Proficiency":1,"Freedom":0.93,"Health":0.56,"Infrastructure":0.46,"Luxury":0,"Passport":0.67,"Perception":0.2,"Pollution":0.81,"Real Estate":0.59,"Safety":0.36,"Taxation":0.53,"Ease of Business":0.69,"University":0,"Wellbeing":0.7},
+            {"rank":121,"country":"Macedonia","city":"Skopje","index":0.62,"Airport":0.34,"Climate":0.66,"Cost of Living":0.85,"Economic Power":0,"English Proficiency":0,"Freedom":0.59,"Health":0.78,"Infrastructure":0.65,"Luxury":0,"Passport":0.66,"Perception":0.55,"Pollution":0.42,"Real Estate":0.88,"Safety":0.66,"Taxation":0.7,"Ease of Business":0.74,"University":0,"Wellbeing":0.66},
+            {"rank":122,"country":"Fiji","city":"Suva","index":0.62,"Airport":0.35,"Climate":0.46,"Cost of Living":0.75,"Economic Power":0,"English Proficiency":1,"Freedom":0.61,"Health":0.75,"Infrastructure":0.43,"Luxury":0,"Passport":0.31,"Perception":0.36,"Pollution":0.67,"Real Estate":0.73,"Safety":0.61,"Taxation":0.6,"Ease of Business":0.69,"University":0,"Wellbeing":0.83},
+            {"rank":123,"country":"Egypt","city":"Cairo","index":0.61,"Airport":0.36,"Climate":0.76,"Cost of Living":0.85,"Economic Power":0.26,"English Proficiency":0.52,"Freedom":0.22,"Health":0.71,"Infrastructure":0.54,"Luxury":0.03,"Passport":0.22,"Perception":0.64,"Pollution":0,"Real Estate":0.81,"Safety":0.67,"Taxation":0.62,"Ease of Business":0.62,"University":0.25,"Wellbeing":0.75},
+            {"rank":124,"country":"Bahrain","city":"Manama","index":0.61,"Airport":0.41,"Climate":0.66,"Cost of Living":0.7,"Economic Power":0.17,"English Proficiency":0,"Freedom":0.12,"Health":0.87,"Infrastructure":0.75,"Luxury":0.13,"Passport":0.35,"Perception":0.28,"Pollution":0.19,"Real Estate":0.92,"Safety":0.85,"Taxation":0.96,"Ease of Business":0.7,"University":0,"Wellbeing":0.79},
+            {"rank":125,"country":"Philippines","city":"Manila","index":0.61,"Airport":0.38,"Climate":0.27,"Cost of Living":0.76,"Economic Power":0.39,"English Proficiency":0.62,"Freedom":0.61,"Health":0.59,"Infrastructure":0.64,"Luxury":0.26,"Passport":0.23,"Perception":0.5,"Pollution":0.33,"Real Estate":0.65,"Safety":0.41,"Taxation":0.54,"Ease of Business":0.68,"University":0.36,"Wellbeing":0.79},
+            {"rank":126,"country":"Tunisia","city":"Tunis","index":0.61,"Airport":0.42,"Climate":0.7,"Cost of Living":0.91,"Economic Power":0,"English Proficiency":0.53,"Freedom":0.69,"Health":0.75,"Infrastructure":0.61,"Luxury":0,"Passport":0.26,"Perception":0.21,"Pollution":0.42,"Real Estate":0.74,"Safety":0.68,"Taxation":0.52,"Ease of Business":0.61,"University":0,"Wellbeing":0.78},
+            {"rank":127,"country":"Kazakhstan","city":"Almaty","index":0.6,"Airport":0.33,"Climate":0.53,"Cost of Living":0.85,"Economic Power":0.26,"English Proficiency":0.45,"Freedom":0.22,"Health":0.75,"Infrastructure":0.61,"Luxury":0.04,"Passport":0.28,"Perception":0.39,"Pollution":0.34,"Real Estate":0.86,"Safety":0.46,"Taxation":0.68,"Ease of Business":0.72,"University":0.41,"Wellbeing":0.52},
+            {"rank":128,"country":"Saint Kitts and Nevis","city":"Basseterre","index":0.6,"Airport":0.44,"Climate":0.45,"Cost of Living":0.73,"Economic Power":0,"English Proficiency":1,"Freedom":0.85,"Health":0.63,"Infrastructure":0.42,"Luxury":0,"Passport":0.7,"Perception":0.1,"Pollution":0.98,"Real Estate":0.25,"Safety":0.11,"Taxation":0.86,"Ease of Business":0.61,"University":0,"Wellbeing":0.7},
+            {"rank":129,"country":"Morocco","city":"Casablanca","index":0.6,"Airport":0.31,"Climate":0.83,"Cost of Living":0.82,"Economic Power":0.22,"English Proficiency":0.51,"Freedom":0.39,"Health":0.63,"Infrastructure":0.61,"Luxury":0.12,"Passport":0.27,"Perception":0.49,"Pollution":0.52,"Real Estate":0.52,"Safety":0.7,"Taxation":0.49,"Ease of Business":0.68,"University":0,"Wellbeing":0.75},
+            {"rank":130,"country":"Guatemala","city":"Guatemala City","index":0.6,"Airport":0.41,"Climate":0.81,"Cost of Living":0.79,"Economic Power":0,"English Proficiency":0.51,"Freedom":0.53,"Health":0.6,"Infrastructure":0.54,"Luxury":0,"Passport":0.69,"Perception":0.43,"Pollution":0.53,"Real Estate":0.82,"Safety":0,"Taxation":0.74,"Ease of Business":0.64,"University":0,"Wellbeing":0.79},
+            {"rank":131,"country":"India","city":"Hyderabad","index":0.6,"Airport":0.66,"Climate":0.49,"Cost of Living":0.91,"Economic Power":0.22,"English Proficiency":0.57,"Freedom":0.75,"Health":0.52,"Infrastructure":0.5,"Luxury":0,"Passport":0.22,"Perception":0.49,"Pollution":0.4,"Real Estate":0.59,"Safety":0.74,"Taxation":0.59,"Ease of Business":0.66,"University":0,"Wellbeing":0.48},
+            {"rank":132,"country":"Colombia","city":"Medellin","index":0.6,"Airport":0.27,"Climate":0.69,"Cost of Living":0.89,"Economic Power":0,"English Proficiency":0.49,"Freedom":0.66,"Health":0.79,"Infrastructure":0.55,"Luxury":0,"Passport":0.68,"Perception":0.44,"Pollution":0.51,"Real Estate":0.66,"Safety":0.12,"Taxation":0.53,"Ease of Business":0.74,"University":0,"Wellbeing":0.83},
+            {"rank":133,"country":"Panama","city":"Panama City","index":0.6,"Airport":0.34,"Climate":0.08,"Cost of Living":0.74,"Economic Power":0,"English Proficiency":0.48,"Freedom":0.84,"Health":0.69,"Infrastructure":0.64,"Luxury":0.13,"Passport":0.72,"Perception":0.52,"Pollution":0.66,"Real Estate":0.69,"Safety":0.34,"Taxation":0.69,"Ease of Business":0.69,"University":0,"Wellbeing":0.86},
+            {"rank":134,"country":"Lebanon","city":"Beirut","index":0.59,"Airport":0.41,"Climate":0.79,"Cost of Living":0.62,"Economic Power":0.2,"English Proficiency":0.56,"Freedom":0.45,"Health":0.67,"Infrastructure":0.54,"Luxury":0.12,"Passport":0.25,"Perception":0.16,"Pollution":0.48,"Real Estate":0.61,"Safety":0.61,"Taxation":0.7,"Ease of Business":0.6,"University":0,"Wellbeing":0.81},
+            {"rank":135,"country":"Moldova","city":"Chisinau","index":0.59,"Airport":0.4,"Climate":0.57,"Cost of Living":0.86,"Economic Power":0,"English Proficiency":0,"Freedom":0.58,"Health":0.75,"Infrastructure":0.63,"Luxury":0,"Passport":0.67,"Perception":0.21,"Pollution":0.57,"Real Estate":0.86,"Safety":0.64,"Taxation":0.61,"Ease of Business":0.66,"University":0,"Wellbeing":0.59},
+            {"rank":136,"country":"Sri Lanka","city":"Colombo","index":0.59,"Airport":0.29,"Climate":0.47,"Cost of Living":0.88,"Economic Power":0,"English Proficiency":1,"Freedom":0.56,"Health":0.74,"Infrastructure":0.52,"Luxury":0,"Passport":0.12,"Perception":0.21,"Pollution":0.52,"Real Estate":0.62,"Safety":0.74,"Taxation":0.62,"Ease of Business":0.65,"University":0,"Wellbeing":0.36},
+            {"rank":137,"country":"Morocco","city":"Dakhla","index":0.59,"Airport":0.45,"Climate":0.96,"Cost of Living":0.78,"Economic Power":0,"English Proficiency":0,"Freedom":0.39,"Health":0.63,"Infrastructure":0.25,"Luxury":0,"Passport":0.27,"Perception":0.49,"Pollution":0.81,"Real Estate":0.65,"Safety":0.79,"Taxation":0.83,"Ease of Business":0.71,"University":0,"Wellbeing":0.75},
+            {"rank":138,"country":"El Salvador","city":"San Salvador","index":0.59,"Airport":0.25,"Climate":0.65,"Cost of Living":0.81,"Economic Power":0,"English Proficiency":0.47,"Freedom":0.67,"Health":0.71,"Infrastructure":0.56,"Luxury":0,"Passport":0.69,"Perception":0.47,"Pollution":0.42,"Real Estate":0.86,"Safety":0,"Taxation":0.64,"Ease of Business":0.66,"University":0,"Wellbeing":0.7},
+            {"rank":139,"country":"China","city":"Changsha","index":0.58,"Airport":0.29,"Climate":0.5,"Cost of Living":0.87,"Economic Power":0.26,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0.25,"Passport":0.35,"Perception":0.45,"Pollution":0.44,"Real Estate":0.55,"Safety":0.78,"Taxation":0.55,"Ease of Business":0.73,"University":0,"Wellbeing":0.7},
+            {"rank":140,"country":"China","city":"Chengdu","index":0.58,"Airport":0.48,"Climate":0.56,"Cost of Living":0.86,"Economic Power":0.33,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0.3,"Passport":0.35,"Perception":0.45,"Pollution":-0.01,"Real Estate":0.46,"Safety":0.79,"Taxation":0.55,"Ease of Business":0.71,"University":0,"Wellbeing":0.7},
+            {"rank":141,"country":"Thailand","city":"Phuket","index":0.58,"Airport":0.36,"Climate":0.32,"Cost of Living":0.84,"Economic Power":0,"English Proficiency":0.49,"Freedom":0.3,"Health":0.81,"Infrastructure":0.35,"Luxury":0.03,"Passport":0.33,"Perception":0.57,"Pollution":0.71,"Real Estate":0.83,"Safety":0.57,"Taxation":0.72,"Ease of Business":0.79,"University":0,"Wellbeing":0.72},
+            {"rank":142,"country":"Honduras","city":"Tegucigalpa","index":0.58,"Airport":0.43,"Climate":0.77,"Cost of Living":0.84,"Economic Power":0,"English Proficiency":0.48,"Freedom":0.46,"Health":0.62,"Infrastructure":0.46,"Luxury":0,"Passport":0.69,"Perception":0.44,"Pollution":0.5,"Real Estate":0.84,"Safety":0,"Taxation":0.7,"Ease of Business":0.59,"University":0,"Wellbeing":0.73},
+            {"rank":143,"country":"China","city":"Wuhan","index":0.58,"Airport":0.3,"Climate":0.52,"Cost of Living":0.87,"Economic Power":0.24,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.31,"Real Estate":0.45,"Safety":0.81,"Taxation":0.55,"Ease of Business":0.7,"University":0.45,"Wellbeing":0.7},
+            {"rank":144,"country":"Algeria","city":"Algiers","index":0.57,"Airport":0.35,"Climate":0.75,"Cost of Living":0.89,"Economic Power":0.17,"English Proficiency":0.48,"Freedom":0.34,"Health":0.7,"Infrastructure":0.3,"Luxury":0,"Passport":0.19,"Perception":0.43,"Pollution":0.42,"Real Estate":0.69,"Safety":0.69,"Taxation":0.48,"Ease of Business":0.55,"University":0,"Wellbeing":0.87},
+            {"rank":145,"country":"India","city":"Chennai","index":0.57,"Airport":0.35,"Climate":0.36,"Cost of Living":0.91,"Economic Power":0.2,"English Proficiency":0.57,"Freedom":0.75,"Health":0.52,"Infrastructure":0.5,"Luxury":0,"Passport":0.22,"Perception":0.49,"Pollution":0.39,"Real Estate":0.59,"Safety":0.71,"Taxation":0.59,"Ease of Business":0.66,"University":0,"Wellbeing":0.48},
+            {"rank":146,"country":"India","city":"Kolkata","index":0.57,"Airport":0.38,"Climate":0.36,"Cost of Living":0.91,"Economic Power":0.28,"English Proficiency":0.57,"Freedom":0.75,"Health":0.52,"Infrastructure":0.5,"Luxury":0,"Passport":0.22,"Perception":0.49,"Pollution":0.24,"Real Estate":0.57,"Safety":0.66,"Taxation":0.59,"Ease of Business":0.66,"University":0,"Wellbeing":0.48},
+            {"rank":147,"country":"China","city":"Nanjing","index":0.57,"Airport":0.24,"Climate":0.51,"Cost of Living":0.81,"Economic Power":0.14,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.38,"Real Estate":0.31,"Safety":0.83,"Taxation":0.55,"Ease of Business":0.71,"University":0.5,"Wellbeing":0.7},
+            {"rank":148,"country":"Russia","city":"Saint Petersburg","index":0.57,"Airport":0.36,"Climate":0.4,"Cost of Living":0.81,"Economic Power":0,"English Proficiency":0.53,"Freedom":0.2,"Health":0.74,"Infrastructure":0.84,"Luxury":0,"Passport":0.45,"Perception":0.38,"Pollution":0.52,"Real Estate":0.81,"Safety":0.53,"Taxation":0.65,"Ease of Business":0.74,"University":0,"Wellbeing":0.55},
+            {"rank":149,"country":"Bolivia","city":"La Paz","index":0.56,"Airport":0.37,"Climate":0.57,"Cost of Living":0.83,"Economic Power":0,"English Proficiency":0.49,"Freedom":0.67,"Health":0.41,"Infrastructure":0.21,"Luxury":0,"Passport":0.28,"Perception":0.47,"Pollution":0.37,"Real Estate":0.89,"Safety":0.57,"Taxation":0.72,"Ease of Business":0.51,"University":0,"Wellbeing":0.7},
+            {"rank":150,"country":"Nicaragua","city":"Managua","index":0.56,"Airport":0.4,"Climate":0.46,"Cost of Living":0.82,"Economic Power":0,"English Proficiency":0.47,"Freedom":0.32,"Health":0.6,"Infrastructure":0.56,"Luxury":0,"Passport":0.67,"Perception":0.38,"Pollution":0.2,"Real Estate":0.85,"Safety":0.41,"Taxation":0.68,"Ease of Business":0.64,"University":0,"Wellbeing":0.74},
+            {"rank":151,"country":"Trinidad and Tobago","city":"Port of Spain","index":0.56,"Airport":0.34,"Climate":0.44,"Cost of Living":0.72,"Economic Power":0,"English Proficiency":1,"Freedom":0.82,"Health":0.78,"Infrastructure":0.45,"Luxury":0,"Passport":0.7,"Perception":0.15,"Pollution":0.55,"Real Estate":0.35,"Safety":0,"Taxation":0.55,"Ease of Business":0.61,"University":0,"Wellbeing":0.66},
+            {"rank":152,"country":"Azerbaijan","city":"Baku","index":0.55,"Airport":0.42,"Climate":0.63,"Cost of Living":0.86,"Economic Power":0,"English Proficiency":0.46,"Freedom":0.11,"Health":0.72,"Infrastructure":0.5,"Luxury":0.08,"Passport":0.27,"Perception":0.16,"Pollution":0.16,"Real Estate":0.87,"Safety":0.71,"Taxation":0.57,"Ease of Business":0.7,"University":0,"Wellbeing":0.81},
+            {"rank":153,"country":"China","city":"Chongqing","index":0.55,"Airport":0.34,"Climate":0.48,"Cost of Living":0.86,"Economic Power":0.28,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.37,"Real Estate":0.52,"Safety":0.78,"Taxation":0.55,"Ease of Business":0.71,"University":0,"Wellbeing":0.7},
+            {"rank":154,"country":"China","city":"Qingdao","index":0.55,"Airport":0.29,"Climate":0.63,"Cost of Living":0.84,"Economic Power":0.2,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.68,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.38,"Real Estate":0.35,"Safety":0.81,"Taxation":0.55,"Ease of Business":0.7,"University":0,"Wellbeing":0.7},
+            {"rank":155,"country":"Honduras","city":"San Pedro Sula","index":0.55,"Airport":0.38,"Climate":0.41,"Cost of Living":0.84,"Economic Power":0,"English Proficiency":0.48,"Freedom":0.46,"Health":0.62,"Infrastructure":0.46,"Luxury":0,"Passport":0.69,"Perception":0.44,"Pollution":0.31,"Real Estate":0.88,"Safety":0,"Taxation":0.68,"Ease of Business":0.65,"University":0,"Wellbeing":0.73},
+            {"rank":156,"country":"Dominican republic","city":"Santo Domingo","index":0.55,"Airport":0.29,"Climate":0.65,"Cost of Living":0.76,"Economic Power":0,"English Proficiency":0.55,"Freedom":0.67,"Health":0.6,"Infrastructure":0.48,"Luxury":0.04,"Passport":0.27,"Perception":0.49,"Pollution":0.45,"Real Estate":0.71,"Safety":0.23,"Taxation":0.59,"Ease of Business":0.68,"University":0,"Wellbeing":0.77},
+            {"rank":157,"country":"China","city":"Shenyang","index":0.55,"Airport":0.33,"Climate":0.52,"Cost of Living":0.87,"Economic Power":0.2,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.3,"Real Estate":0.52,"Safety":0.79,"Taxation":0.55,"Ease of Business":0.69,"University":0,"Wellbeing":0.7},
+            {"rank":158,"country":"Jordan","city":"Amman","index":0.54,"Airport":0.28,"Climate":0.77,"Cost of Living":0.77,"Economic Power":0,"English Proficiency":0,"Freedom":0.37,"Health":0.66,"Infrastructure":0.59,"Luxury":0.04,"Passport":0.26,"Perception":0.29,"Pollution":0.47,"Real Estate":0.64,"Safety":0.72,"Taxation":0.68,"Ease of Business":0.67,"University":0,"Wellbeing":0.81},
+            {"rank":159,"country":"St Vincent and The Grenadines","city":"Kingstown","index":0.54,"Airport":0.44,"Climate":0.43,"Cost of Living":0.71,"Economic Power":0,"English Proficiency":1,"Freedom":0.85,"Health":0.35,"Infrastructure":0.41,"Luxury":0,"Passport":0.68,"Perception":0.15,"Pollution":0.76,"Real Estate":0,"Safety":0.34,"Taxation":0.55,"Ease of Business":0.67,"University":0,"Wellbeing":0.7},
+            {"rank":160,"country":"Pakistan","city":"Lahore","index":0.54,"Airport":0.4,"Climate":0.57,"Cost of Living":0.91,"Economic Power":0,"English Proficiency":1,"Freedom":0.39,"Health":0.36,"Infrastructure":0.5,"Luxury":0,"Passport":0.09,"Perception":0.34,"Pollution":0.17,"Real Estate":0.61,"Safety":0.54,"Taxation":0.6,"Ease of Business":0.58,"University":0,"Wellbeing":0.71},
+            {"rank":161,"country":"China","city":"Ningbo","index":0.54,"Airport":0.37,"Climate":0.49,"Cost of Living":0.86,"Economic Power":0.24,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.41,"Real Estate":0.4,"Safety":0.79,"Taxation":0.55,"Ease of Business":0.7,"University":0,"Wellbeing":0.7},
+            {"rank":162,"country":"Tanzania","city":"Dar es Salaam","index":0.53,"Airport":0.39,"Climate":0.66,"Cost of Living":0.8,"Economic Power":0.14,"English Proficiency":1,"Freedom":0.45,"Health":0.25,"Infrastructure":0.48,"Luxury":0,"Passport":0.2,"Perception":0.17,"Pollution":-0.07,"Real Estate":0.82,"Safety":0.41,"Taxation":0.63,"Ease of Business":0.57,"University":0,"Wellbeing":0.51},
+            {"rank":163,"country":"Pakistan","city":"Karachi","index":0.53,"Airport":0.33,"Climate":0.62,"Cost of Living":0.91,"Economic Power":0,"English Proficiency":1,"Freedom":0.39,"Health":0.36,"Infrastructure":0.52,"Luxury":0,"Passport":0.09,"Perception":0.34,"Pollution":0,"Real Estate":0.67,"Safety":0.5,"Taxation":0.6,"Ease of Business":0.58,"University":0,"Wellbeing":0.71},
+            {"rank":164,"country":"China","city":"Suzhou","index":0.53,"Airport":0.26,"Climate":0.52,"Cost of Living":0.84,"Economic Power":0,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.86,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.42,"Real Estate":0.4,"Safety":0.82,"Taxation":0.55,"Ease of Business":0.71,"University":0,"Wellbeing":0.7},
+            {"rank":165,"country":"Iran","city":"Tehran","index":0.53,"Airport":0.21,"Climate":0.56,"Cost of Living":0.77,"Economic Power":0,"English Proficiency":0.56,"Freedom":0.18,"Health":0.67,"Infrastructure":0.34,"Luxury":0,"Passport":0.18,"Perception":0.32,"Pollution":0.44,"Real Estate":0.69,"Safety":0.6,"Taxation":0.5,"Ease of Business":0.61,"University":0.33,"Wellbeing":0.73},
+            {"rank":166,"country":"China","city":"Tianjin","index":0.53,"Airport":0.33,"Climate":0.64,"Cost of Living":0.85,"Economic Power":0,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.86,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.28,"Real Estate":0.37,"Safety":0.78,"Taxation":0.55,"Ease of Business":0.71,"University":0,"Wellbeing":0.7},
+            {"rank":167,"country":"China","city":"Wuxi","index":0.53,"Airport":0.38,"Climate":0.5,"Cost of Living":0.86,"Economic Power":0,"English Proficiency":0.52,"Freedom":0.11,"Health":0.58,"Infrastructure":0.66,"Luxury":0,"Passport":0.35,"Perception":0.45,"Pollution":0.34,"Real Estate":0.45,"Safety":0.85,"Taxation":0.55,"Ease of Business":0.7,"University":0,"Wellbeing":0.7},
+            {"rank":168,"country":"Uzbekistan","city":"Tashkent","index":0.52,"Airport":0.43,"Climate":0.55,"Cost of Living":0.87,"Economic Power":0,"English Proficiency":0.43,"Freedom":0.09,"Health":0.73,"Infrastructure":0.48,"Luxury":0,"Passport":0.25,"Perception":0.11,"Pollution":0.12,"Real Estate":0.68,"Safety":0.7,"Taxation":0.6,"Ease of Business":0.66,"University":0,"Wellbeing":0.76},
+            {"rank":169,"country":"Mongolia","city":"Ulaanbaatar","index":0.52,"Airport":0.39,"Climate":0.44,"Cost of Living":0.85,"Economic Power":0,"English Proficiency":0,"Freedom":0.85,"Health":0.58,"Infrastructure":0.51,"Luxury":0.04,"Passport":0.27,"Perception":0.22,"Pollution":0.24,"Real Estate":0.87,"Safety":0.44,"Taxation":0.62,"Ease of Business":0.61,"University":0,"Wellbeing":0.67},
+            {"rank":170,"country":"Venezuela","city":"Caracas","index":0.51,"Airport":0.3,"Climate":0.77,"Cost of Living":0.88,"Economic Power":0.14,"English Proficiency":0.48,"Freedom":0.19,"Health":0.8,"Infrastructure":0.61,"Luxury":0.13,"Passport":0.7,"Perception":0.38,"Pollution":0.54,"Real Estate":0,"Safety":0,"Taxation":0.5,"Ease of Business":0.42,"University":0,"Wellbeing":0.84},
+            {"rank":171,"country":"Vietnam","city":"Hanoi","index":0.51,"Airport":0.32,"Climate":0.44,"Cost of Living":0.84,"Economic Power":0.24,"English Proficiency":0.56,"Freedom":0.2,"Health":0.45,"Infrastructure":0.52,"Luxury":0.05,"Passport":0.2,"Perception":0.17,"Pollution":0.31,"Real Estate":0.71,"Safety":0.6,"Taxation":0.47,"Ease of Business":0.66,"University":0,"Wellbeing":0.74},
+            {"rank":172,"country":"Kenya","city":"Nairobi","index":0.51,"Airport":0.37,"Climate":0.89,"Cost of Living":0.75,"Economic Power":0,"English Proficiency":1,"Freedom":0.48,"Health":0.14,"Infrastructure":0.43,"Luxury":0,"Passport":0.19,"Perception":0.14,"Pollution":0.59,"Real Estate":0.17,"Safety":0.53,"Taxation":0.61,"Ease of Business":0.63,"University":0,"Wellbeing":0.62},
+            {"rank":173,"country":"Bangladesh","city":"Dhaka","index":0.49,"Airport":0.41,"Climate":0.31,"Cost of Living":0.84,"Economic Power":0,"English Proficiency":1,"Freedom":0.41,"Health":0.5,"Infrastructure":0.27,"Luxury":0,"Passport":0.11,"Perception":0.14,"Pollution":0.17,"Real Estate":0.56,"Safety":0.53,"Taxation":0.45,"Ease of Business":0.56,"University":0,"Wellbeing":0.7},
+            {"rank":174,"country":"Vietnam","city":"Ho Chi Minh City","index":0.49,"Airport":0.42,"Climate":0.22,"Cost of Living":0.84,"Economic Power":0.17,"English Proficiency":0.53,"Freedom":0.2,"Health":0.45,"Infrastructure":0.48,"Luxury":0.05,"Passport":0.2,"Perception":0.17,"Pollution":0.34,"Real Estate":0.76,"Safety":0.56,"Taxation":0.47,"Ease of Business":0.67,"University":0,"Wellbeing":0.74},
+            {"rank":175,"country":"Cambodia","city":"Phnom Penh","index":0.49,"Airport":0.42,"Climate":0.31,"Cost of Living":0.81,"Economic Power":0.14,"English Proficiency":0.43,"Freedom":0.26,"Health":0.43,"Infrastructure":0.45,"Luxury":0,"Passport":0.17,"Perception":0.12,"Pollution":0.07,"Real Estate":0.83,"Safety":0.55,"Taxation":0.73,"Ease of Business":0.64,"University":0,"Wellbeing":0.62},
+            {"rank":176,"country":"Nigeria","city":"Lagos","index":0.48,"Airport":0.39,"Climate":0.67,"Cost of Living":0.74,"Economic Power":0.24,"English Proficiency":0.6,"Freedom":0.5,"Health":0,"Infrastructure":0.46,"Luxury":0,"Passport":0.11,"Perception":0.35,"Pollution":0.32,"Real Estate":0.47,"Safety":0.37,"Taxation":0.67,"Ease of Business":0.55,"University":0,"Wellbeing":0.74},
+            {"rank":177,"country":"Iraq","city":"Baghdad","index":0.45,"Airport":0.34,"Climate":0.55,"Cost of Living":0.82,"Economic Power":0,"English Proficiency":0.47,"Freedom":0.32,"Health":0.62,"Infrastructure":0.24,"Luxury":0,"Passport":0.09,"Perception":0.23,"Pollution":0.13,"Real Estate":0.63,"Safety":0.26,"Taxation":0.67,"Ease of Business":0.25,"University":0,"Wellbeing":0.71},
+            {"rank":178,"country":"Laos","city":"Vientiane","index":0.45,"Airport":0.41,"Climate":0.49,"Cost of Living":0.78,"Economic Power":0,"English Proficiency":0,"Freedom":0.14,"Health":0.4,"Infrastructure":0.29,"Luxury":0,"Passport":0.21,"Perception":0.14,"Pollution":0.09,"Real Estate":0.94,"Safety":0.61,"Taxation":0.68,"Ease of Business":0.61,"University":0,"Wellbeing":0.71},
+            {"rank":179,"country":"Ethiopia","city":"Addis Ababa","index":0.39,"Airport":0.42,"Climate":0.79,"Cost of Living":0.73,"Economic Power":0,"English Proficiency":0,"Freedom":0.19,"Health":0.27,"Infrastructure":0.35,"Luxury":0,"Passport":0.11,"Perception":0.18,"Pollution":-0.04,"Real Estate":0.47,"Safety":0.54,"Taxation":0.48,"Ease of Business":0.53,"University":0,"Wellbeing":0.67},
+            {"rank":180,"country":"Angola","city":"Luanda","index":0.36,"Airport":0.4,"Climate":0.86,"Cost of Living":0.33,"Economic Power":0.14,"English Proficiency":0,"Freedom":0.31,"Health":0,"Infrastructure":0.22,"Luxury":0,"Passport":0.15,"Perception":0.31,"Pollution":0,"Real Estate":0.5,"Safety":0.36,"Taxation":0.72,"Ease of Business":0.45,"University":0,"Wellbeing":0.59},
+            {"rank":181,"country":"Syria","city":"Damascus","index":0.32,"Airport":0.29,"Climate":0.66,"Cost of Living":0.87,"Economic Power":0,"English Proficiency":0.46,"Freedom":0,"Health":0.2,"Infrastructure":0.32,"Luxury":0,"Passport":0.15,"Perception":0.01,"Pollution":0.07,"Real Estate":0,"Safety":0,"Taxation":0.66,"Ease of Business":0.23,"University":0,"Wellbeing":0.69}
+        ];
 
-/* ========= 权重 ========= */
-const defaultWeights = {
-  // 近似“消费权重（OECD风格）”之起点，可按需改
-  c01:13, c02:3, c03:5, c04:25, c05:6, c06:6, c07:14, c08:3, c09:9, c10:2, c11:7, c12:7
-};
-let excludeHousing = true; // 收入折算排除住房（推荐）
+        let weights = {};
+        let originalRanks = {};
+        let selectedCountries = new Set();
+        let isDevelopedFilterActive = false;
 
-/* ========= DOM 引用 ========= */
-const elCurrency = document.getElementById('currency');
-const elRate = document.getElementById('rate');
-const elPreset = document.getElementById('preset');
-const elToggleExclude = document.getElementById('toggleExclude');
-const elExclFlag = document.getElementById('exclFlag');
-const grid = document.getElementById('weightsGrid');
-const elWSum = document.getElementById('wSum');
-const elChartSingle = document.getElementById('chartSingle');
-const elChartFamily = document.getElementById('chartFamily');
-const elTbody = document.getElementById('tbody');
-const lblIncomePLI = document.getElementById('lblIncomePLI');
-const lblHousingPLI = document.getElementById('lblHousingPLI');
+        // Get all unique countries
+        const allCountries = [...new Set(data.map(item => item.country))].sort();
 
-const fmtUSD = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
-const fmtCNY = new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY',maximumFractionDigits:2});
-function getFmt(){ return elCurrency.value==='USD' ? fmtUSD : fmtCNY; }
-function factor(){ return elCurrency.value==='USD' ? 1 : (parseFloat(elRate.value)||7.25); }
+        // Initialize weights and original ranks
+        metrics.forEach(metric => weights[metric] = 0.5);
+        data.forEach(item => originalRanks[item.city] = item.rank);
 
-/* ========= 权重输入网格 ========= */
-const weightInputs = {};
-function buildWeights(){
-  grid.innerHTML = '';
-  cats.forEach(c=>{
-    const wrap = document.createElement('div');
-    wrap.className = 'witem';
-    const label = document.createElement('label');
-    label.textContent = c.name;
-    const input = document.createElement('input');
-    input.type = 'number'; input.step='0.1'; input.min='0';
-    input.value = defaultWeights[c.id] ?? 0;
-    input.dataset.cid = c.id;
-    input.addEventListener('input', renderAll);
-    weightInputs[c.id] = input;
-    wrap.appendChild(label); wrap.appendChild(input);
-    grid.appendChild(wrap);
-  });
-}
-buildWeights();
+        // Create country select dropdown
+        function initCountrySelect() {
+            const select = document.getElementById('countrySelect');
+            allCountries.forEach(country => {
+                const option = document.createElement('option');
+                option.value = country;
+                option.textContent = country;
+                select.appendChild(option);
+            });
+        }
 
-/* ========= 权重归一 ========= */
-function getWeightsNormalized(){
-  const raw = {};
-  let sum = 0;
-  cats.forEach(c=>{
-    let v = parseFloat(weightInputs[c.id].value)||0;
-    if (excludeHousing && c.id==='c04') v = 0; // 排除住房
-    raw[c.id] = v; sum += v;
-  });
-  elWSum.textContent = `权重合计（归一化前）：${Object.values(raw).reduce((a,b)=>a+b,0).toFixed(1)}；${excludeHousing?'已从收入折算中排除住房':''}`;
-  if (sum <= 0){
-    // 回退等权
-    const eq = 1/ (excludeHousing ? (cats.length-1) : cats.length);
-    const out = {}; cats.forEach(c=> out[c.id] = (excludeHousing && c.id==='c04') ? 0 : eq);
-    return out;
-  }
-  const out = {}; cats.forEach(c=> out[c.id] = raw[c.id] / sum);
-  return out;
-}
+        // Add country to filter
+        function addCountryFilter() {
+            const select = document.getElementById('countrySelect');
+            const country = select.value;
+            if (country && !selectedCountries.has(country)) {
+                selectedCountries.add(country);
+                isDevelopedFilterActive = false;
+                document.getElementById('developedBtn').classList.remove('active');
+                renderSelectedCountries();
+                recalculate();
+            }
+            select.value = '';
+        }
 
-/* ========= 计算 PPP 调整 ========= */
-function computeData(){
-  const k = factor();
-  const weights = getWeightsNormalized();
-  // 住房 PLI 标签使用美国=100 的绝对值提示
-  lblIncomePLI.textContent = '当前加权 PLI = Σ(w×PLI)，作为“收入折算”';
-  lblHousingPLI.textContent = '住房 PLI：源于租金相对美国（可自行修改）';
+        // Remove country from filter
+        function removeCountryFilter(country) {
+            selectedCountries.delete(country);
+            renderSelectedCountries();
+            recalculate();
+        }
 
-  return base.map(d=>{
-    // 组合 PLI（作为收入折算）
-    let pliInc = 0;
-    cats.forEach(c=>{
-      pliInc += (weights[c.id]||0) * (ppp[d.country][c.id]||100);
-    });
-    const pliHouse = ppp[d.country]['c04']||100;
+        // Clear all country filters
+        function clearCountryFilter() {
+            selectedCountries.clear();
+            isDevelopedFilterActive = false;
+            document.getElementById('developedBtn').classList.remove('active');
+            renderSelectedCountries();
+            recalculate();
+        }
 
-    // PPP 调整：以美国物价为基准 -> 用 PLI/100 作为“价格倍数”，实际购买力=名义/倍数
-    const A_ppp = d.A / (pliInc/100);
-    const B_ppp = d.B / (pliHouse/100);
-    const C_ppp = d.C / (pliHouse/100);
+        // Toggle developed countries filter
+        function toggleDevelopedFilter() {
+            isDevelopedFilterActive = !isDevelopedFilterActive;
+            const btn = document.getElementById('developedBtn');
+            
+            if (isDevelopedFilterActive) {
+                btn.classList.add('active');
+                selectedCountries.clear();
+            } else {
+                btn.classList.remove('active');
+            }
+            
+            renderSelectedCountries();
+            recalculate();
+        }
 
-    const single = A_ppp - B_ppp;
-    const family = A_ppp*2 - C_ppp;
+        // Render selected countries tags
+        function renderSelectedCountries() {
+            const container = document.getElementById('selectedCountries');
+            container.innerHTML = '';
+            
+            if (isDevelopedFilterActive) {
+                const tag = document.createElement('div');
+                tag.className = 'country-tag';
+                tag.innerHTML = `Developed Countries + China <span class="country-tag-remove" onclick="toggleDevelopedFilter()">×</span>`;
+                container.appendChild(tag);
+            } else if (selectedCountries.size > 0) {
+                selectedCountries.forEach(country => {
+                    const tag = document.createElement('div');
+                    tag.className = 'country-tag';
+                    tag.innerHTML = `${country} <span class="country-tag-remove" onclick="removeCountryFilter('${country}')">×</span>`;
+                    container.appendChild(tag);
+                });
+            }
+        }
 
-    return {
-      country: d.country,
-      // 名义（转币种仅用于显示，不影响 PLI 计算）
-      A: d.A * k, B: d.B * k, C: d.C * k,
-      // PLI
-      pliInc, pliHouse,
-      // PPP 调整后的金额（再转币种显示）
-      single: single * k,
-      family: family * k
-    };
-  });
-}
+        // Create weight controls
+        function createWeightControls() {
+            const container = document.getElementById('weightControls');
+            metrics.forEach(metric => {
+                const div = document.createElement('div');
+                div.className = 'weight-control';
+                div.innerHTML = `
+                    <div class="weight-label">
+                        <span>${metric}</span>
+                        <span class="weight-value" id="value-${metric}">0.50</span>
+                    </div>
+                    <input type="range" min="0" max="1" step="0.01" value="0.5" 
+                           id="weight-${metric}" oninput="updateWeight('${metric}', this.value)">
+                `;
+                container.appendChild(div);
+            });
+        }
 
-/* ========= 排序与渲染 ========= */
-let sortKey = 'family';
-let sortDir = 'desc';
+        function updateWeight(metric, value) {
+            weights[metric] = parseFloat(value);
+            document.getElementById(`value-${metric}`).textContent = parseFloat(value).toFixed(2);
+        }
 
-function sortData(arr, key, dir){
-  const copy = [...arr];
-  copy.sort((a,b)=>{
-    const va = a[key], vb = b[key];
-    if (typeof va === 'string') return dir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
-    return dir==='asc' ? va - vb : vb - va;
-  });
-  return copy;
-}
+        function resetWeights() {
+            metrics.forEach(metric => {
+                weights[metric] = 0.5;
+                document.getElementById(`weight-${metric}`).value = 0.5;
+                document.getElementById(`value-${metric}`).textContent = '0.50';
+            });
+            recalculate();
+        }
 
-function renderCharts(data){
-  // 单人、家庭各用各自排序（降序）
-  const singleSorted = [...data].sort((a,b)=> b.single - a.single);
-  const familySorted = [...data].sort((a,b)=> b.family - a.family);
-  drawBar(elChartSingle, singleSorted, 'single');
-  drawBar(elChartFamily, familySorted, 'family');
-}
+        function setEqualWeights() {
+            metrics.forEach(metric => {
+                weights[metric] = 1;
+                document.getElementById(`weight-${metric}`).value = 1;
+                document.getElementById(`value-${metric}`).textContent = '1.00';
+            });
+            recalculate();
+        }
 
-function drawBar(container, data, key){
-  const fmt = getFmt();
-  container.innerHTML = '';
-  const maxAbs = Math.max(...data.map(d=>Math.abs(d[key])));
-  data.forEach((d, idx)=>{
-    const row = document.createElement('div');
-    row.className = 'bar-row';
-    const rank = document.createElement('div');
-    rank.className = 'rank'; rank.textContent = idx+1;
-    const name = document.createElement('div');
-    name.className = 'country'; name.textContent = d.country;
-    const outer = document.createElement('div'); outer.className = 'bar-outer';
-    const inner = document.createElement('div'); inner.className = 'bar-inner';
-    const v = d[key];
-    const w = maxAbs>0 ? (Math.abs(v)/maxAbs)*100 : 0;
-    inner.style.width = w.toFixed(2)+'%';
-    inner.style.background = v>=0 ? 'linear-gradient(90deg, var(--accent2), var(--accent))' : 'linear-gradient(90deg, #ef4444, #b91c1c)';
-    outer.appendChild(inner);
-    const val = document.createElement('div');
-    val.className = 'val';
-    val.innerHTML = (v<0?'<span class="neg">':'') + fmt.format(v) + (v<0?'</span>':'');
-    row.title = `${d.country}：${fmt.format(v)}（PPP 调整后）`;
-    row.appendChild(rank); row.appendChild(name); row.appendChild(outer); row.appendChild(val);
-    container.appendChild(row);
-  });
-}
+        function getMetricClass(value) {
+            if (value >= 0.7) return 'metric-high';
+            if (value >= 0.4) return 'metric-medium';
+            return 'metric-low';
+        }
 
-function renderTable(data){
-  const fmt = getFmt();
-  const sorted = sortData(data, sortKey, sortDir);
-  elTbody.innerHTML = '';
-  sorted.forEach(d=>{
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${d.country}</td>
-      <td class="num">${fmt.format(d.A)}</td>
-      <td class="num">${fmt.format(d.B)}</td>
-      <td class="num">${fmt.format(d.C)}</td>
-      <td class="num">${d.pliInc.toFixed(1)}</td>
-      <td class="num">${d.pliHouse.toFixed(1)}</td>
-      <td class="num">${d.single<0?'<span class="neg">':''}${fmt.format(d.single)}${d.single<0?'</span>':''}</td>
-      <td class="num">${d.family<0?'<span class="neg">':''}${fmt.format(d.family)}${d.family<0?'</span>':''}</td>
-    `;
-    elTbody.appendChild(tr);
-  });
-}
+        function recalculate() {
+            document.getElementById('loading').style.display = 'block';
+            
+            setTimeout(() => {
+                // Filter data based on country selection
+                let filteredData = data;
+                if (isDevelopedFilterActive) {
+                    filteredData = data.filter(item => developedCountries.includes(item.country));
+                } else if (selectedCountries.size > 0) {
+                    filteredData = data.filter(item => selectedCountries.has(item.country));
+                }
 
-// 表头排序
-document.querySelectorAll('th[data-sort]').forEach(th=>{
-  th.addEventListener('click', ()=>{
-    const key = th.getAttribute('data-sort');
-    if (sortKey === key){ sortDir = sortDir==='asc' ? 'desc':'asc'; }
-    else { sortKey = key; sortDir = key==='country' ? 'asc':'desc'; }
-    renderAll();
-  });
-});
+                // Calculate weighted scores
+                const scored = filteredData.map(item => {
+                    let sum = 0;
+                    let weightSum = 0;
+                    
+                    metrics.forEach(metric => {
+                        const weight = weights[metric];
+                        const value = item[metric];
+                        sum += value * weight;
+                        weightSum += weight;
+                    });
+                    
+                    return {
+                        ...item,
+                        score: weightSum > 0 ? sum / weightSum : 0
+                    };
+                });
 
-/* ========= PPP 矩阵（编辑/导入/导出） ========= */
-const modal = document.getElementById('pppModal');
-const btnOpen = document.getElementById('openPPP');
-const btnClose = document.getElementById('btnClosePPP');
-const btnExport = document.getElementById('btnExportPPP');
-const btnImport = document.getElementById('btnImportPPP');
-const btnRecalcHousing = document.getElementById('btnRecalcHousing');
-const pppTable = document.getElementById('pppTable');
+                // Sort by score
+                scored.sort((a, b) => b.score - a.score);
 
-btnOpen.addEventListener('click', ()=>{ buildPPPTable(); modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); });
-btnClose.addEventListener('click', ()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); });
+                // Update stats
+                updateStats(scored.length, data.length);
 
-btnExport.addEventListener('click', ()=>{
-  const blob = new Blob([JSON.stringify(ppp, null, 2)], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'ppp_matrix.json'; a.click();
-  URL.revokeObjectURL(url);
-});
-btnImport.addEventListener('click', async ()=>{
-  const text = prompt('粘贴 PPP JSON（格式：{国家:{c01:…,c02:…}}），美国=100 为基准：');
-  if (!text) return;
-  try{
-    const obj = JSON.parse(text);
-    // 简单校验
-    Object.keys(obj).forEach(cty=>{
-      if (!ppp[cty]) ppp[cty] = {};
-      cats.forEach(c=>{
-        const v = parseFloat(obj[cty][c.id]);
-        if (!isNaN(v)) ppp[cty][c.id] = v;
-      });
-    });
-    buildPPPTable();
-    renderAll();
-  }catch(e){
-    alert('JSON 解析失败，请检查格式。');
-  }
-});
-btnRecalcHousing.addEventListener('click', ()=>{
-  base.forEach(r=>{
-    const hpli = 100 * Math.sqrt((r.B/US.B) * (r.C/US.C));
-    ppp[r.country]['c04'] = hpli;
-  });
-  buildPPPTable();
-  renderAll();
-});
+                // Render table
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = '';
+                
+                scored.forEach((item, index) => {
+                    const newRank = index + 1;
+                    const oldRank = originalRanks[item.city];
+                    const rankDiff = oldRank - newRank;
+                    
+                    let rankChangeHTML = '';
+                    if (rankDiff > 0) {
+                        rankChangeHTML = `<span class="rank-change rank-up">↑${rankDiff}</span>`;
+                    } else if (rankDiff < 0) {
+                        rankChangeHTML = `<span class="rank-change rank-down">↓${Math.abs(rankDiff)}</span>`;
+                    } else {
+                        rankChangeHTML = `<span class="rank-change rank-same">−</span>`;
+                    }
 
-function buildPPPTable(){
-  // 头部
-  let html = '<thead><tr><th>国家</th>';
-  cats.forEach(c=> html += `<th>${c.name}</th>`);
-  html += '</tr></thead><tbody>';
-  base.forEach(r=>{
-    html += `<tr><td>${r.country}</td>`;
-    cats.forEach(c=>{
-      const v = ppp[r.country][c.id] ?? 100;
-      html += `<td><input type="number" step="0.1" value="${v.toFixed(1)}" data-cty="${r.country}" data-cid="${c.id}" /></td>`;
-    });
-    html += '</tr>';
-  });
-  html += '</tbody>';
-  pppTable.innerHTML = html;
-  pppTable.querySelectorAll('input').forEach(inp=>{
-    inp.addEventListener('input', e=>{
-      const cty = e.target.dataset.cty;
-      const cid = e.target.dataset.cid;
-      const val = parseFloat(e.target.value);
-      if (!isNaN(val)) { ppp[cty][cid] = val; renderAll(); }
-    });
-  });
-}
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="rank-cell">${newRank}${rankChangeHTML}</td>
+                        <td class="country-cell">${item.country}</td>
+                        <td class="city-cell">${item.city}</td>
+                        <td class="score-cell">${item.score.toFixed(3)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Airport)}">${item.Airport.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Climate)}">${item.Climate.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item['Cost of Living'])}">${item['Cost of Living'].toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item['Economic Power'])}">${item['Economic Power'].toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item['English Proficiency'])}">${item['English Proficiency'].toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Freedom)}">${item.Freedom.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Health)}">${item.Health.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Infrastructure)}">${item.Infrastructure.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Luxury)}">${item.Luxury.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Passport)}">${item.Passport.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Perception)}">${item.Perception.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Pollution)}">${item.Pollution.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item['Real Estate'])}">${item['Real Estate'].toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Safety)}">${item.Safety.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Taxation)}">${item.Taxation.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item['Ease of Business'])}">${item['Ease of Business'].toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.University)}">${item.University.toFixed(2)}</td>
+                        <td class="metric-cell ${getMetricClass(item.Wellbeing)}">${item.Wellbeing.toFixed(2)}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
 
-/* ========= 事件 ========= */
-elCurrency.addEventListener('change', renderAll);
-elRate.addEventListener('input', renderAll);
-elPreset.addEventListener('change', ()=>{
-  if (elPreset.value === 'equal'){
-    cats.forEach(c=> weightInputs[c.id].value = 1);
-    excludeHousing = false; elExclFlag.textContent = '关';
-  }else if (elPreset.value === 'income_ex_housing'){
-    cats.forEach(c=> weightInputs[c.id].value = defaultWeights[c.id] ?? 0);
-    excludeHousing = true; elExclFlag.textContent = '开';
-  }else{ // oecd
-    cats.forEach(c=> weightInputs[c.id].value = defaultWeights[c.id] ?? 0);
-    // 保持当前排除状态不变（默认开）
-  }
-  renderAll();
-});
-elToggleExclude.addEventListener('click', ()=>{
-  excludeHousing = !excludeHousing;
-  elExclFlag.textContent = excludeHousing?'开':'关';
-  renderAll();
-});
+                document.getElementById('loading').style.display = 'none';
+            }, 100);
+        }
 
-/* ========= 初次渲染 ========= */
-function renderAll(){
-  const data = computeData();
-  renderCharts(data);
-  renderTable(data);
-}
-renderAll();
-</script>
+        function updateStats(showing, total) {
+            const stats = document.getElementById('stats');
+            const uniqueCountries = new Set(
+                (isDevelopedFilterActive 
+                    ? data.filter(item => developedCountries.includes(item.country))
+                    : selectedCountries.size > 0 
+                        ? data.filter(item => selectedCountries.has(item.country))
+                        : data
+                ).map(item => item.country)
+            ).size;
+
+            stats.innerHTML = `
+                <div class="stats-item">
+                    Showing: <span class="stats-value">${showing}</span> cities
+                </div>
+                <div class="stats-item">
+                    Countries: <span class="stats-value">${uniqueCountries}</span>
+                </div>
+                <div class="stats-item">
+                    Total cities: <span class="stats-value">${total}</span>
+                </div>
+            `;
+        }
+
+        // Initialize
+        createWeightControls();
+        initCountrySelect();
+        recalculate();
+    </script>
 </body>
 </html>
